@@ -1,6 +1,8 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Stages;
+﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Stages;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using System;
 
@@ -15,10 +17,23 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
             _container = container;
         }
 
-        public IStage Create(StageConfig stageConfig)
+        public IStage Create(StageConfig stageConfig, LevelConfig levelConfig = null)
         {
             switch (stageConfig)
             {
+                case WaveStageConfig waveStageConfig:
+                    if (levelConfig == null)
+                    {
+                        throw new ArgumentNullException(nameof(levelConfig));
+                    }
+
+                    return new WaveStage(
+                        waveStageConfig,
+                        levelConfig,
+                        _container.Resolve<EnemiesFactory>(),
+                        _container.Resolve<EntitiesLifeContext>(),
+                        _container.Resolve<BuildingHolderService>());
+
                 case ClearAllEnemiesStageConfig clearAllEnemiesStageConfig:
                     return new ClearAllEnemiesStage(
                         clearAllEnemiesStageConfig,
@@ -26,7 +41,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
                         _container.Resolve<EntitiesLifeContext>());
 
                 default:
-                    throw new ArgumentException($"Not supported {stageConfig.GetType()} type config");
+                    throw new ArgumentException($"Not supported {stageConfig?.GetType()} type config");
             }
         }
     }

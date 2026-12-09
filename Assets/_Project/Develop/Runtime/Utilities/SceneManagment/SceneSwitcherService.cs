@@ -15,6 +15,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.SceneManagment
         private readonly DIContainer _projectContainer;
 
         private DIContainer _currentSceneContainer;
+        private SceneBootstrap _currentBootstrap;
 
         public SceneSwitcherService(
             SceneLoaderService sceneLoaderService, 
@@ -30,6 +31,11 @@ namespace Assets._Project.Develop.Runtime.Utilities.SceneManagment
         {
             _loadingScreen.Show();
 
+            if (_currentBootstrap != null)
+            {
+                _currentBootstrap.Shutdown();
+            }
+
             _currentSceneContainer?.Dispose();
 
             yield return _sceneLoaderService.LoadAsync(Scenes.Empty);
@@ -40,6 +46,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.SceneManagment
             if (sceneBootstrap == null)
                 throw new NullReferenceException(nameof(sceneBootstrap) + " not found");
 
+            _currentBootstrap = sceneBootstrap;
             _currentSceneContainer = new DIContainer(_projectContainer);
 
             sceneBootstrap.ProcessRegistrations(_currentSceneContainer, sceneArgs);

@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
 
@@ -6,19 +6,17 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
 {
     public class StageProviderService : IDisposable
     {
-        private ReactiveVariable<int> _currentStageNumber = new();
-        private ReactiveVariable<StageResults> _currentStageResult = new();
-
-        private LevelConfig _levelConfig;
-        private StagesFactory _stagesFactory;
+        private readonly ReactiveVariable<int> _currentStageNumber = new();
+        private readonly ReactiveVariable<StageResults> _currentStageResult = new(StageResults.Uncompleted);
+        private readonly LevelConfig _levelConfig;
+        private readonly StagesFactory _stagesFactory;
 
         private IStage _currentStage;
+        private IDisposable _stageEndedSubscription;
+        private bool _hasStarted;
+        private bool _isDisposed;
 
-        private IDisposable _stageEndedDisposable;
-
-        public StageProviderService(
-            LevelConfig levelConfig, 
-            StagesFactory stagesFactory)
+        public StageProviderService(LevelConfig levelConfig, StagesFactory stagesFactory)
         {
             _levelConfig = levelConfig;
             _stagesFactory = stagesFactory;
@@ -26,44 +24,60 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
 
         public IReadOnlyVariable<int> CurrentStageNumber => _currentStageNumber;
         public IReadOnlyVariable<StageResults> CurrentStageResult => _currentStageResult;
-
         public int StagesCount => _levelConfig.StageConfigs.Count;
 
-        public bool HasNextStage() => CurrentStageNumber.Value < StagesCount;
+        public bool HasNextStage() => _isDisposed == false && CurrentStageNumber.Value < StagesCount;
 
         public void SwitchToNext()
         {
             if (HasNextStage() == false)
-                throw new InvalidOperationException();
+            {
+                throw new InvalidOperationException("There is no next stage.");
+            }
 
-            if (_currentStage != null)
-                CleanupCurrent();
+            DisposeCurrent();
 
-            _currentStageNumber.Value++;
+            int stageIndex = _currentStageNumber.Value;
+            _currentStage = _stagesFactory.Create(_levelConfig.StageConfigs[stageIndex], _levelConfig);
+            _hasStarted = false;
             _currentStageResult.Value = StageResults.Uncompleted;
-
-            _currentStage = _stagesFactory.Create(_levelConfig.StageConfigs[_currentStageNumber.Value - 1]);
+            _currentStageNumber.Value = stageIndex + 1;
         }
 
         public void StartCurrent()
         {
-            _stageEndedDisposable = _currentStage.Completed.Subscribe(OnStageCompleted);
+            if (_currentStage == null || _hasStarted)
+            {
+                throw new InvalidOperationException("A selected stage can only start once.");
+            }
+
+            _hasStarted = true;
+            _stageEndedSubscription = _currentStage.Completed.Subscribe(OnStageCompleted);
             _currentStage.Start();
         }
 
-        private void OnStageCompleted()
+        public void UpdateCurrent(float deltaTime) => _currentStage?.Update(deltaTime);
+
+        public void CleanupCurrent()
         {
-            _currentStageResult.Value = StageResults.Completed;
+            _stageEndedSubscription?.Dispose();
+            _stageEndedSubscription = null;
+            _currentStage?.Cleanup();
         }
-
-        public void UpdateCurrent(float deltaTime) => _currentStage.Update(deltaTime);
-
-        public void CleanupCurrent() => _currentStage.Cleanup();
 
         public void Dispose()
         {
+            _isDisposed = true;
+            DisposeCurrent();
+        }
+
+        private void OnStageCompleted() => _currentStageResult.Value = StageResults.Completed;
+
+        internal void DisposeCurrent()
+        {
+            CleanupCurrent();
             _currentStage?.Dispose();
-            _stageEndedDisposable?.Dispose();
+            _currentStage = null;
         }
     }
 }

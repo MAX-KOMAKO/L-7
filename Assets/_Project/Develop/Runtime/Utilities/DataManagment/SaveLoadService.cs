@@ -49,11 +49,11 @@ namespace Assets._Project.Develop.Runtime.Utilities.DataManagment
             yield return _repository.Remove(key);
         }
 
-        public IEnumerator Save<TData>(TData data) where TData : ISaveData
+        public IEnumerator Save<TData>(TData data, Action onSaved = null) where TData : ISaveData
         {
             string serializedData = _serializer.Serialize(data);
             string key = _keysStorage.GetKeyFor<TData>();
-            yield return _repository.Write(key, serializedData);
+            yield return _repository.Write(key, serializedData, onSaved);
         }
     }
 }

@@ -17,6 +17,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         private readonly SceneSwitcherService _sceneSwitcherService;
         private readonly ICoroutinesPerformer _coroutinesPerformer;
 
+        private readonly GameResultService _result;
+        private readonly int _rewardGold;
+
+        public WinState(IPauseService pause, GameResultService result, int rewardGold) : base(pause)
+        {
+            _result = result;
+            _rewardGold = rewardGold;
+        }
+
         public WinState(
             IInputService inputService,
             LevelsProgressionService levelsProgressionService,
@@ -36,6 +45,12 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         {
             base.Enter();
 
+            if (_result != null)
+            {
+                _result.Complete(true, _rewardGold);
+                return;
+            }
+
             Debug.Log("ПОБЕДА!");
 
             _levelsProgressionService.AddLevelToCompleted(_gameplayInputArgs.LevelNumber);
@@ -45,7 +60,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
         public void Update(float deltaTime)
         {
-            if (Input.GetKeyDown(KeyCode.Q))
+            if (_result == null && Input.GetKeyDown(KeyCode.Q))
             {
                 _coroutinesPerformer.StartPerform(_sceneSwitcherService.ProcessSwitchTo(Scenes.MainMenu));
             }

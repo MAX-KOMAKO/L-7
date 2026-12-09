@@ -1,5 +1,9 @@
 ﻿using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MainHero;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
+using Assets._Project.Develop.Runtime.Utilities.Reactive;
+using Assets._Project.Develop.Runtime.Utilities.Timer;
 using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
@@ -54,8 +58,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
                 _container.Resolve<ICoroutinesPerformer>());
         }
 
-        public GameplayStateMachine CreateGameplayStateMachine(GameplayInputArgs gameplayInputArgs)
+        public GameplayStateMachine CreateGameplayStateMachine(GameplayInputArgs gameplayInputArgs, ReactiveVariable<bool> resting = null)
         {
+            if (gameplayInputArgs.Level != null)
+            {
+                return CreateL7StateMachine(gameplayInputArgs.Level.RewardGold, resting ?? new ReactiveVariable<bool>());
+            }
+
             PreperationTriggerService preperationTriggerService = _container.Resolve<PreperationTriggerService>();
             StageProviderService stageProviderService = _container.Resolve<StageProviderService>();
             MainHeroHolderService mainHeroHolderService = _container.Resolve<MainHeroHolderService>();
@@ -115,6 +124,38 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
             coreLoopState.AddTransition(stageProcessState, preperationState, stageProcessToPreperationCondition);
 
             return coreLoopState;
+        }
+
+        private GameplayStateMachine CreateL7StateMachine(int rewardGold, ReactiveVariable<bool> resting)
+        {
+            var stages = _container.Resolve<StageProviderService>();
+            var building = _container.Resolve<BuildingHolderService>();
+            var input = _container.Resolve<IInputService>();
+            var timer = _container.Resolve<TimerService>();
+            var pause = _container.Resolve<IPauseService>();
+            var result = _container.Resolve<GameResultService>();
+
+            var wave = new StageProcessState(stages, building, input);
+            var rest = new PreperationState(timer, input, _container.Resolve<MinePlacementService>(), resting);
+            var coreLoop = new GameplayStateMachine(updateAfterTransition: false);
+            coreLoop.AddState(wave);
+            coreLoop.AddState(rest);
+            coreLoop.AddTransition(wave, rest, new FuncCondition(() =>
+                stages.CurrentStageResult.Value == StageResults.Completed && stages.HasNextStage()));
+            coreLoop.AddTransition(rest, wave, new FuncCondition(() => timer.IsOver));
+
+            var victory = new WinState(pause, result, rewardGold);
+            var defeat = new DefeatState(pause, result);
+            var game = new GameplayStateMachine(updateAfterTransition: false);
+            game.AddState(coreLoop);
+            game.AddState(defeat);
+            game.AddState(victory);
+            game.AddTransition(coreLoop, defeat, new FuncCondition(() => building.Building.CurrentHealth.Value <= 0));
+            game.AddTransition(coreLoop, victory, new FuncCondition(() =>
+                stages.CurrentStageNumber.Value > 0 && stages.HasNextStage() == false
+                && stages.CurrentStageResult.Value == StageResults.Completed && building.Building.CurrentHealth.Value > 0));
+
+            return game;
         }
     }
 }

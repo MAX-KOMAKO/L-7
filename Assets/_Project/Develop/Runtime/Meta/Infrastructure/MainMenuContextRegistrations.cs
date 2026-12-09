@@ -9,12 +9,26 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 {
     public class MainMenuContextRegistrations
     {
-        public static void Process(DIContainer container)
+        public static void Process(DIContainer container, bool useLegacyMenu)
         {
             container.RegisterAsSingle(CreateMainMenuUIRoot).NonLazy();
             container.RegisterAsSingle(CreateMainMenuPresentersFactory);
-            container.RegisterAsSingle(CreateMainMenuScreenPresenter).NonLazy();
-            container.RegisterAsSingle(CreateMainMenuPopupService);
+            if (useLegacyMenu)
+            {
+                container.RegisterAsSingle(CreateMainMenuScreenPresenter).NonLazy();
+                container.RegisterAsSingle(CreateMainMenuPopupService);
+            }
+            else
+            {
+                container.RegisterAsSingle(CreateL7MainMenuPresenter).NonLazy();
+            }
+        }
+
+        private static L7MainMenuPresenter CreateL7MainMenuPresenter(DIContainer container)
+        {
+            var root = container.Resolve<MainMenuUIRoot>();
+            var view = container.Resolve<ViewsFactory>().Create<L7MainMenuView>(ViewIDs.L7MainMenuScreen, root.HUDLayer);
+            return container.Resolve<MainMenuPresentersFactory>().CreateL7MainMenu(view);
         }
 
         private static MainMenuPopupService CreateMainMenuPopupService(DIContainer c)

@@ -41,11 +41,11 @@ namespace Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders
             SendDataToReaders();
         }
 
-        public IEnumerator SaveAsync()
+        public IEnumerator SaveAsync(Action onSaved = null)
         {
             UpdateDataFromWriters();
 
-            yield return _saveLoadSerivce.Save(_data);
+            yield return _saveLoadSerivce.Save(_data, onSaved);
         }
 
         public IEnumerator ExistsAsync(Action<bool> onExistsResult)

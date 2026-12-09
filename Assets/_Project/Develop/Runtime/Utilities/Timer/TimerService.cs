@@ -40,7 +40,10 @@ namespace Assets._Project.Develop.Runtime.Utilities.Timer
         public void Stop()
         {
             if (_cooldownProcess != null)
+            {
                 _coroutinePerformer.StopPerform(_cooldownProcess);
+                _cooldownProcess = null;
+            }
         }
 
         public void Restart()
@@ -60,6 +63,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.Timer
                 yield return null;
             }
 
+            _cooldownProcess = null;
             _cooldownEnded.Invoke();
         }
     }

@@ -28,6 +28,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
         }
 
         public MonoEntity Create(Entity entity, Vector3 position, string path)
+            => Create(entity, position, LoadPrefab(path));
+
+        internal MonoEntity LoadPrefab(string path)
         {
             MonoEntity prefab = _resources.Load<MonoEntity>(path);
 
@@ -36,6 +39,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
                 throw new InvalidOperationException($"MonoEntity prefab not found at Resources path '{path}'.");
             }
 
+            return prefab;
+        }
+
+        internal MonoEntity Create(Entity entity, Vector3 position, MonoEntity prefab)
+        {
             MonoEntity viewInstance = Object.Instantiate(prefab, position, Quaternion.identity, null);
 
             viewInstance.Initialize(_collidersRegistryService);

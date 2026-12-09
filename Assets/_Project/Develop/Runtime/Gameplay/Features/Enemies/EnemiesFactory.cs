@@ -1,6 +1,7 @@
 ﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Entities;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
 using Assets._Project.Develop.Runtime.Gameplay.Features.TeamsFeature;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -27,10 +28,22 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies
 
         public Entity Create(Vector3 position, EntityConfig config)
         {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
             Entity entity;
 
             switch (config)
             {
+                case KamikazeConfig kamikazeConfig:
+                    Entity building = _container.Resolve<BuildingHolderService>().Building;
+                    entity = _entitiesFactory.CreateKamikaze(position, kamikazeConfig, building);
+                    _entitiesLifeContext.Add(entity);
+                    _brainsFactory.CreateKamikazeBrain(entity);
+                    return entity;
+
                 case GhostConfig ghostConfig:
                     entity = _entitiesFactory.CreateGhost(position, ghostConfig);
                     _brainsFactory.CreateGhostBrain(entity);

@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.18028353, g: 0.22571383, b: 0.30692253, a: 1}
+  m_IndirectSpecularColor: {r: 0, g: 0, b: 0, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -403,6 +403,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: L7GameplayHUD
       objectReference: {fileID: 0}
+    - target: {fileID: 68562926585075951, guid: 9fbcff1703dee4cd1a2cde6176c6e9f8,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 277108882613591888, guid: 9fbcff1703dee4cd1a2cde6176c6e9f8,
         type: 3}
       propertyPath: m_Pivot.x
@@ -543,6 +548,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: efb8e9c18c625dd409580386ad527885, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _hudLayer: {fileID: 374959360}
 --- !u!4 &1181694395
 Transform:
   m_ObjectHideFlags: 0

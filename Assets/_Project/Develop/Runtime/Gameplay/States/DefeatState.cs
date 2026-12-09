@@ -11,6 +11,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         private readonly SceneSwitcherService _sceneSwitcherService;
         private readonly ICoroutinesPerformer _coroutinesPerformer;
 
+        private readonly GameResultService _result;
+
+        public DefeatState(IPauseService pause, GameResultService result) : base(pause)
+        {
+            _result = result;
+        }
+
         public DefeatState(
             IInputService inputService,
             SceneSwitcherService sceneSwitcherService,
@@ -24,12 +31,18 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         {
             base.Enter();
 
+            if (_result != null)
+            {
+                _result.Complete(false, 0);
+                return;
+            }
+
             Debug.Log("ПОРАЖЕНИЕ!");
         }
 
         public void Update(float deltaTime)
         {
-            if (Input.GetKeyDown(KeyCode.Q))
+            if (_result == null && Input.GetKeyDown(KeyCode.Q))
             {
                 _coroutinesPerformer.StartPerform(_sceneSwitcherService.ProcessSwitchTo(Scenes.MainMenu));
             }

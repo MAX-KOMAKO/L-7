@@ -20,7 +20,8 @@ namespace Assets._Project.Develop.Runtime.Utilities.StateMachineCore
             _disposables = new List<IDisposable>(disposables);
         }
 
-        protected TState CurrentState => _currentState.State;
+        protected TState CurrentState => _currentState?.State;
+        protected virtual bool UpdateAfterTransition => true;
 
         public void AddState(TState state) => _states.Add(new StateNode<TState>(state));
 
@@ -42,6 +43,12 @@ namespace Assets._Project.Develop.Runtime.Utilities.StateMachineCore
                 if (transition.Condition.Evaluate())
                 {
                     SwitchState(transition.ToState);
+
+                    if (UpdateAfterTransition == false)
+                    {
+                        return;
+                    }
+
                     break;
                 }
             }
@@ -71,19 +78,24 @@ namespace Assets._Project.Develop.Runtime.Utilities.StateMachineCore
         {
             base.Enter();
 
-            if (_currentState == null)
-                SwitchState(_states[0]);
-
             _isRunning = true;
+
+            if (_currentState == null)
+            {
+                SwitchState(_states[0]);
+            }
         }
 
         public override void Exit()
         {
-            base.Exit();
-
-            _currentState?.State.Exit();
+            if (_isRunning == false)
+            {
+                return;
+            }
 
             _isRunning = false;
+            base.Exit();
+            _currentState?.State.Exit();
         }
 
         private void SwitchState(StateNode<TState> nextState)

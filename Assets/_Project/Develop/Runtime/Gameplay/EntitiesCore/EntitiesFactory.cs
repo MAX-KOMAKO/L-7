@@ -1,13 +1,18 @@
 ﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Common;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Entities;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Mines;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
 using Assets._Project.Develop.Runtime.Gameplay.Features.ApplyDamage;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Attack;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Attack.Shoot;
 using Assets._Project.Develop.Runtime.Gameplay.Features.ContactTakeDamage;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze;
 using Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MovementFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Sensors;
 using Assets._Project.Develop.Runtime.Gameplay.Features.TeamsFeature;
@@ -188,6 +193,89 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
             return entity;
         }
 
+        public Entity CreateKamikaze(Vector3 position, KamikazeConfig config, Entity building)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            if (float.IsFinite(position.x) == false || float.IsFinite(position.y) == false || float.IsFinite(position.z) == false)
+            {
+                throw new ArgumentOutOfRangeException(nameof(position), "Kamikaze position must be finite.");
+            }
+
+            if (string.IsNullOrWhiteSpace(config.PrefabPath)
+                || IsPositiveFinite(config.MaxHealth) == false
+                || IsPositiveFinite(config.MoveSpeed) == false
+                || IsPositiveFinite(config.RotationSpeed) == false
+                || IsPositiveFinite(config.SelfExplosionDistance) == false
+                || float.IsFinite(config.SelfExplosionDamage) == false || config.SelfExplosionDamage < 0)
+            {
+                throw new ArgumentException("Kamikaze requires a prefab path, positive finite health, speeds and distance, and non-negative finite damage.", nameof(config));
+            }
+
+            BuildingHolderService buildingHolder = _container.Resolve<BuildingHolderService>();
+
+            if (building != buildingHolder.Building || KamikazeTarget.IsAvailable(building, _entitiesLifeContext) == false)
+            {
+                throw new InvalidOperationException("The kamikaze requires a registered living building.");
+            }
+
+            MonoEntity prefab = _monoEntitiesFactory.LoadPrefab(config.PrefabPath);
+
+            if (prefab.gameObject.activeSelf == false || prefab.TryGetComponent(out Rigidbody _) == false
+                || prefab.TryGetComponent(out TransformEntityRegistrator _) == false
+                || prefab.TryGetComponent(out RigidbodyEntityRegistrator _) == false
+                || prefab.TryGetComponent(out DisableCollidersOnDeathRegistrator _) == false)
+            {
+                throw new ArgumentException("Kamikaze prefab is missing required Rigidbody or ECS registrators.", nameof(config));
+            }
+
+            Entity enemy = CreateEmpty()
+                .AddTeam(new ReactiveVariable<Teams>(Teams.Enemies))
+                .AddMoveDirection()
+                .AddMoveSpeed(new ReactiveVariable<float>(config.MoveSpeed))
+                .AddIsMoving()
+                .AddRotationDirection()
+                .AddRotationSpeed(new ReactiveVariable<float>(config.RotationSpeed))
+                .AddCurrentTarget(new ReactiveVariable<Entity>(building))
+                .AddCurrentHealth(new ReactiveVariable<float>(config.MaxHealth))
+                .AddMaxHealth(new ReactiveVariable<float>(config.MaxHealth))
+                .AddIsDead()
+                .AddTakeDamageRequest()
+                .AddTakeDamageEvent()
+                .AddSelfExplosionDistance(new ReactiveVariable<float>(config.SelfExplosionDistance))
+                .AddSelfExplosionDamage(new ReactiveVariable<float>(config.SelfExplosionDamage))
+                .AddSelfExplosionRequest()
+                .AddIsDetonated();
+
+            ICompositeCondition canAct = new CompositeCondition()
+                .Add(new FuncCondition(() => enemy.CurrentHealth.Value > 0 && enemy.IsDead.Value == false && enemy.IsDetonated.Value == false));
+            ICompositeCondition mustDie = new CompositeCondition()
+                .Add(new FuncCondition(() => enemy.CurrentHealth.Value <= 0 || enemy.IsDetonated.Value));
+            ICompositeCondition mustSelfRelease = new CompositeCondition()
+                .Add(new FuncCondition(() => enemy.IsDead.Value));
+
+            enemy
+                .AddCanMove(canAct)
+                .AddCanRotate(canAct)
+                .AddCanApplyDamage(canAct)
+                .AddMustDie(mustDie)
+                .AddMustSelfRelease(mustSelfRelease);
+
+            _monoEntitiesFactory.Create(enemy, position, prefab);
+
+            return enemy
+                .AddSystem(new RigidbodyMovementSystem())
+                .AddSystem(new RigidbodyRotationSystem())
+                .AddSystem(new ApplyDamageSystem())
+                .AddSystem(new SelfExplosionSystem(buildingHolder, _entitiesLifeContext))
+                .AddSystem(new DeathSystem())
+                .AddSystem(new DisableCollidersOnDeathSystem())
+                .AddSystem(new SelfReleaseSystem(_entitiesLifeContext));
+        }
+
         public Entity CreateGhost(Vector3 position, GhostConfig config)
         {
             Entity entity = CreateEmpty();
@@ -328,6 +416,69 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
             return entity;
         }
+
+        public Entity CreateMine(Vector3 position, MineConfig config)
+        {
+            if (float.IsFinite(position.x) == false || float.IsFinite(position.y) == false || float.IsFinite(position.z) == false)
+            {
+                throw new ArgumentOutOfRangeException(nameof(position), "Mine position must be finite.");
+            }
+
+            MonoEntity prefab = LoadMinePrefab(config);
+            AreaTargetsFinder targetsFinder = _container.Resolve<AreaTargetsFinder>();
+
+            Entity mine = CreateEmpty()
+                .AddTeam(new ReactiveVariable<Teams>(Teams.MainHero))
+                .AddMineTriggerRadius(new ReactiveVariable<float>(config.TriggerRadius))
+                .AddAreaDamage(new ReactiveVariable<float>(config.Damage))
+                .AddAreaDamageRadius(new ReactiveVariable<float>(config.DamageRadius))
+                .AddAreaDamageMask(Layers.CharactersMask)
+                .AddAreaDamageRequest()
+                .AddIsDetonated()
+                .AddIsDead();
+
+            mine
+                .AddMustDie(new CompositeCondition().Add(new FuncCondition(() => mine.IsDetonated.Value)))
+                .AddMustSelfRelease(new CompositeCondition().Add(new FuncCondition(() => mine.IsDead.Value)));
+
+            _monoEntitiesFactory.Create(mine, position, prefab);
+
+            mine
+                .AddSystem(new MineTriggerSystem(targetsFinder))
+                .AddSystem(new AreaDamageSystem(targetsFinder))
+                .AddSystem(new DeathSystem())
+                .AddSystem(new SelfReleaseSystem(_entitiesLifeContext));
+
+            _entitiesLifeContext.Add(mine);
+            return mine;
+        }
+
+        internal MonoEntity LoadMinePrefab(MineConfig config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            if (string.IsNullOrWhiteSpace(config.PrefabPath) || config.Cost <= 0
+                || IsPositiveFinite(config.TriggerRadius) == false || IsPositiveFinite(config.DamageRadius) == false
+                || float.IsFinite(config.Damage) == false || config.Damage < 0)
+            {
+                throw new ArgumentException("Mine requires a prefab path, positive cost and radii, and non-negative finite damage.", nameof(config));
+            }
+
+            MonoEntity prefab = _monoEntitiesFactory.LoadPrefab(config.PrefabPath);
+
+            if (prefab.gameObject.activeSelf == false || prefab.TryGetComponent(out TransformEntityRegistrator _) == false
+                || prefab.GetComponentInChildren<Rigidbody>(true) != null || prefab.GetComponentInChildren<Collider>(true) != null)
+            {
+                throw new ArgumentException("Mine prefab requires a Transform registrator and no physics components.", nameof(config));
+            }
+
+            return prefab;
+        }
+
+        private static bool IsPositiveFinite(float value) => float.IsFinite(value) && value > 0;
 
         private Entity CreateEmpty() => new Entity();
     }

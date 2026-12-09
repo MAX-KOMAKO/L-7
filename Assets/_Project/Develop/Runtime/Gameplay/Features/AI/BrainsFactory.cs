@@ -1,5 +1,7 @@
 ﻿using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI.States;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
@@ -7,6 +9,7 @@ using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Utilities.Timer;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
@@ -71,6 +74,18 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
 
             _brainsContext.SetFor(entity, brain);
 
+            return brain;
+        }
+
+        public IBrain CreateKamikazeBrain(Entity entity)
+        {
+            if (entity == null || entity.IsInit == false || _entitiesLifeContext.Entities.Contains(entity) == false)
+            {
+                throw new ArgumentException("Kamikaze must be initialized and registered before its brain is enabled.", nameof(entity));
+            }
+
+            KamikazeBrain brain = new KamikazeBrain(entity, _container.Resolve<BuildingHolderService>(), _entitiesLifeContext);
+            _brainsContext.SetFor(entity, brain);
             return brain;
         }
 

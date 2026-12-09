@@ -14,6 +14,8 @@ namespace Assets._Project.Develop.Runtime.UI.Core
         {
             {ViewIDs.CurrencyView, "UI/Wallet/CurrencyView" },
             {ViewIDs.MainMenuScreen, "UI/MainMenu/MainMenuScreenView" },
+            {ViewIDs.L7MainMenuScreen, "UI/MainMenu/L7MainMenuView" },
+            {ViewIDs.L7GameplayHud, "UI/Gameplay/L7GameplayHUD" },
             {ViewIDs.TestPopup, "UI/TestPopup" },
             {ViewIDs.LevelTile, "UI/LevelsMenuPopup/LevelTile" },
             {ViewIDs.LevelsMenuPopup, "UI/LevelsMenuPopup/LevelsMenuPopup" }

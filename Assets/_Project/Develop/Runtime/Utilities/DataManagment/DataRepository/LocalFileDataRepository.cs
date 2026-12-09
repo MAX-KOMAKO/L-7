@@ -40,9 +40,10 @@ namespace Assets._Project.Develop.Runtime.Utilities.DataManagment.DataRepository
             yield break;
         }
 
-        public IEnumerator Write(string key, string serializedData)
+        public IEnumerator Write(string key, string serializedData, Action onWritten = null)
         {
             File.WriteAllText(FullPathFor(key), serializedData);
+            onWritten?.Invoke();
 
             yield break;
         }

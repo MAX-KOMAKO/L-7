@@ -17,6 +17,8 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 {
     public class MainMenuBootstrap : SceneBootstrap
     {
+        [SerializeField] private bool _useLegacyMenu;
+
         private DIContainer _container;
 
         private WalletService _walletService;
@@ -28,7 +30,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
         {
             _container = container;
 
-            MainMenuContextRegistrations.Process(_container);
+            MainMenuContextRegistrations.Process(_container, _useLegacyMenu);
         }
 
         public override IEnumerator Initialize()
@@ -50,6 +52,11 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 
         private void Update()
         {
+            if (_useLegacyMenu == false)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.F))
             {
                 SceneSwitcherService sceneSwitcherService = _container.Resolve<SceneSwitcherService>();

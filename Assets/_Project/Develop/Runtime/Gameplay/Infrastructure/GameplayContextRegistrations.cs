@@ -7,6 +7,15 @@ using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MainHero;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Mines;
+using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
+using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
+using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
+using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
+using Assets._Project.Develop.Runtime.Utilities.Reactive;
+using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
+using Assets._Project.Develop.Runtime.Utilities.Timer;
 using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
 using Assets._Project.Develop.Runtime.Gameplay.States;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
@@ -18,12 +27,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 {
     public class GameplayContextRegistrations
     {
-        private static GameplayInputArgs _inputArgs;
-
         public static void Process(DIContainer container, GameplayInputArgs args)
         {
-            _inputArgs = args;
-
             container.RegisterAsSingle(CreateEntitiesFactory);
 
             container.RegisterAsSingle(CreateEntitiesLifeContext);
@@ -39,13 +44,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             container.RegisterAsSingle(CreateEnemiesFactory);
 
             container.RegisterAsSingle(CreateStagesFactory);
-            container.RegisterAsSingle(CreateStageProviderService);
+            container.RegisterAsSingle(c => CreateStageProviderService(c, args));
 
             container.RegisterAsSingle(CreatePreperationTriggerService);
 
             container.RegisterAsSingle(CreateGameplayStatesFactory);
 
-            container.RegisterAsSingle(CreateGameplayStatesContext);
+            container.RegisterAsSingle(c => CreateGameplayStatesContext(c, args));
 
             container.RegisterAsSingle(CreateMainHeroHolderService).NonLazy();
             container.RegisterAsSingle(CreateBuildingHolderService).NonLazy();
@@ -54,11 +59,27 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             container.RegisterAsSingle<IInputService>(CreateDesktopInput);
 
             container.RegisterAsSingle(CreateMonoEntitiesFactory).NonLazy();
+
+            if (args.Level != null)
+            {
+                container.RegisterAsSingle(_ => args.Level);
+                container.RegisterAsSingle<IPauseService>(c => new GameplayPauseService(
+                    c.Resolve<EntitiesLifeContext>(), c.Resolve<IInputService>()));
+                container.RegisterAsSingle(c => c.Resolve<TimerServiceFactory>().Create(args.Level.RestDuration));
+                container.RegisterAsSingle(c => new MinePlacementService(
+                    args.Level, c.Resolve<BuildingHolderService>(),
+                    c.Resolve<ConfigsProviderService>().GetConfig<MineConfig>(),
+                    c.Resolve<WalletService>(), c.Resolve<EntitiesFactory>()));
+                container.RegisterAsSingle(c => new GameResultService(
+                    c.Resolve<PlayerStatsService>(), c.Resolve<WalletService>(), c.Resolve<PlayerDataProvider>(),
+                    c.Resolve<SceneSwitcherService>(), c.Resolve<ICoroutinesPerformer>()));
+            }
         }
 
-        private static GameplayStatesContext CreateGameplayStatesContext(DIContainer c)
+        private static GameplayStatesContext CreateGameplayStatesContext(DIContainer c, GameplayInputArgs args)
         {
-            return new GameplayStatesContext(c.Resolve<GameplayStatesFactory>().CreateGameplayStateMachine(_inputArgs));
+            var resting = new ReactiveVariable<bool>();
+            return new GameplayStatesContext(c.Resolve<GameplayStatesFactory>().CreateGameplayStateMachine(args, resting), resting);
         }
 
         private static GameplayStatesFactory CreateGameplayStatesFactory(DIContainer c)
@@ -92,10 +113,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 c.Resolve<EntitiesLifeContext>());
         }
 
-        private static StageProviderService CreateStageProviderService(DIContainer c)
+        private static StageProviderService CreateStageProviderService(DIContainer c, GameplayInputArgs args)
         {
             return new StageProviderService(
-                c.Resolve<ConfigsProviderService>().GetConfig<LevelsListConfig>().GetBy(_inputArgs.LevelNumber),
+                args.Level ?? c.Resolve<ConfigsProviderService>().GetConfig<LevelsListConfig>().GetBy(args.LevelNumber),
                 c.Resolve<StagesFactory>());
         }
 
@@ -116,7 +137,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
         private static DesktopInput CreateDesktopInput(DIContainer c)
         {
-            return new DesktopInput();
+            return new DesktopInput(Camera.main);
         }
 
         private static AIBrainsContext CreateAIBrainsContext(DIContainer c)

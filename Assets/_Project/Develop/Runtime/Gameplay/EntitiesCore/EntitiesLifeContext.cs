@@ -9,7 +9,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
         public event Action<Entity> Released;
 
         private readonly List<Entity> _entities = new();
-        private readonly List<Entity> _releaseRequests = new();
+        private readonly Queue<Entity> _releaseRequests = new();
+        private readonly HashSet<Entity> _pendingRelease = new();
+        private bool _isProcessingRelease;
 
         public IReadOnlyList<Entity> Entities => _entities;
 
@@ -24,22 +26,49 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
         public void Update(float deltaTime)
         {
-            for (int i = 0; i < _entities.Count; i++)
-                _entities[i].OnUpdate(deltaTime);
-
-            foreach (Entity entity in _releaseRequests)
+            for (int index = 0; index < _entities.Count; index++)
             {
-                _entities.Remove(entity);
-                entity.Dispose();
-                Released?.Invoke(entity);
+                _entities[index].OnUpdate(deltaTime);
             }
 
-            _releaseRequests.Clear();
+            ProcessReleaseRequests();
         }
 
         public void Release(Entity entity)
         {
-            _releaseRequests.Add(entity);
+            if (entity != null && _entities.Contains(entity) && _pendingRelease.Add(entity))
+            {
+                _releaseRequests.Enqueue(entity);
+            }
+        }
+
+        public void ProcessReleaseRequests()
+        {
+            if (_isProcessingRelease)
+            {
+                return;
+            }
+
+            _isProcessingRelease = true;
+
+            try
+            {
+                while (_releaseRequests.Count > 0)
+                {
+                    Entity entity = _releaseRequests.Dequeue();
+                    _pendingRelease.Remove(entity);
+
+                    if (_entities.Remove(entity))
+                    {
+                        entity.Dispose();
+                        Released?.Invoke(entity);
+                    }
+                }
+            }
+            finally
+            {
+                _isProcessingRelease = false;
+            }
         }
 
         public void Dispose()
@@ -49,6 +78,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
             _entities.Clear();
             _releaseRequests.Clear();
+            _pendingRelease.Clear();
         }
     }
 }
