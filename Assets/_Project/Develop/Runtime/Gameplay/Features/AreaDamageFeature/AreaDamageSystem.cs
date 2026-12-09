@@ -1,0 +1,105 @@
+using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
+using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
+using Assets._Project.Develop.Runtime.Utilities.Reactive;
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
+{
+    public class AreaDamageSystem : IInitializableSystem, IDisposableSystem
+    {
+        private readonly AreaTargetsFinder _targetsFinder;
+        private readonly List<Entity> _targets = new();
+
+        private Entity _source;
+        private ReactiveVariable<float> _damage;
+        private ReactiveVariable<float> _radius;
+        private LayerMask _mask;
+        private IDisposable _requestSubscription;
+        private bool _isProcessing;
+
+        public AreaDamageSystem(AreaTargetsFinder targetsFinder)
+        {
+            _targetsFinder = targetsFinder ?? throw new ArgumentNullException(nameof(targetsFinder));
+        }
+
+        public void OnInit(Entity entity)
+        {
+            if (_requestSubscription != null || _isProcessing)
+            {
+                throw new InvalidOperationException("Area damage system is already active.");
+            }
+
+            if (entity == null)
+            {
+                throw new ArgumentNullException(nameof(entity));
+            }
+
+            if (entity.AreaDamage == null || entity.AreaDamageRadius == null || entity.AreaDamageRequest == null
+                || entity.Team == null)
+            {
+                throw new InvalidOperationException("Area damage source has an unassigned component value.");
+            }
+
+            _source = entity;
+            _damage = entity.AreaDamage;
+            _radius = entity.AreaDamageRadius;
+            _mask = entity.AreaDamageMask;
+            _requestSubscription = entity.AreaDamageRequest.Subscribe(OnDamageRequest);
+        }
+
+        public void OnDispose()
+        {
+            _requestSubscription?.Dispose();
+            _requestSubscription = null;
+            _targets.Clear();
+            _source = null;
+            _damage = null;
+            _radius = null;
+        }
+
+        private void OnDamageRequest(Vector3 center)
+        {
+            if (_isProcessing)
+            {
+                throw new InvalidOperationException("The same area damage system cannot process a nested request.");
+            }
+
+            if (_source == null)
+            {
+                return;
+            }
+
+            float damage = _damage.Value;
+
+            if (float.IsFinite(damage) == false || damage < 0)
+            {
+                throw new InvalidOperationException("Area damage must be finite and non-negative.");
+            }
+
+            Entity source = _source;
+            _isProcessing = true;
+
+            try
+            {
+                _targetsFinder.FindTargets(source, center, _radius.Value, _mask, _targets);
+
+                for (int index = 0; index < _targets.Count; index++)
+                {
+                    Entity target = _targets[index];
+
+                    if (_targetsFinder.IsValidTarget(source, target))
+                    {
+                        EntitiesHelper.TryTakeDamageFrom(source, target, damage);
+                    }
+                }
+            }
+            finally
+            {
+                _targets.Clear();
+                _isProcessing = false;
+            }
+        }
+    }
+}
