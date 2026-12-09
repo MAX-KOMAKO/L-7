@@ -14,17 +14,20 @@ namespace Assets._Project.Develop.Runtime.Configs.Gameplay.Stages
 
         internal void Validate(Vector2 fieldHalfExtents)
         {
-            if (EnemyConfig is not KamikazeConfig kamikaze || string.IsNullOrWhiteSpace(kamikaze.PrefabPath)
-                || IsPositiveFinite(kamikaze.SelfExplosionDistance) == false)
+            if (EnemyConfig is not KamikazeConfig kamikaze || kamikaze.HasValidSettings() == false)
             {
                 throw new InvalidOperationException($"Wave '{name}' requires a valid kamikaze config.");
             }
 
-            if (EnemyCount <= 0 || IsPositiveFinite(SpawnInterval) == false || IsPositiveFinite(SpawnDistance) == false
-                || SpawnDistance <= kamikaze.SelfExplosionDistance
+            if (EnemyCount <= 0 || IsPositiveFinite(SpawnInterval) == false)
+            {
+                throw new InvalidOperationException($"Wave '{name}' has an invalid count or interval.");
+            }
+
+            if (IsPositiveFinite(SpawnDistance) == false || SpawnDistance <= kamikaze.SelfExplosionDistance
                 || SpawnDistance > Mathf.Min(fieldHalfExtents.x, fieldHalfExtents.y))
             {
-                throw new InvalidOperationException($"Wave '{name}' has an invalid count, interval or spawn distance.");
+                throw new InvalidOperationException($"Wave '{name}' has an invalid spawn distance.");
             }
         }
 

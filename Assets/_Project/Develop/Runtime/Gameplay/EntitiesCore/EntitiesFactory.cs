@@ -205,12 +205,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 throw new ArgumentOutOfRangeException(nameof(position), "Kamikaze position must be finite.");
             }
 
-            if (string.IsNullOrWhiteSpace(config.PrefabPath)
-                || IsPositiveFinite(config.MaxHealth) == false
-                || IsPositiveFinite(config.MoveSpeed) == false
-                || IsPositiveFinite(config.RotationSpeed) == false
-                || IsPositiveFinite(config.SelfExplosionDistance) == false
-                || float.IsFinite(config.SelfExplosionDamage) == false || config.SelfExplosionDamage < 0)
+            if (config.HasValidSettings() == false)
             {
                 throw new ArgumentException("Kamikaze requires a prefab path, positive finite health, speeds and distance, and non-negative finite damage.", nameof(config));
             }

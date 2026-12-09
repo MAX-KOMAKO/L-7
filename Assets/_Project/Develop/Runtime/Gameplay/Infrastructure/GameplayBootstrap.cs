@@ -33,6 +33,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
         private GameResultService _result;
         private StageProviderService _stages;
         private L7GameplayHudPresenter _hudPresenter;
+
         private bool _isRunning;
         private bool _isShutdown;
 
@@ -56,6 +57,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             if (_inputArgs.Level != null)
             {
+                if (_hudLayer == null)
+                    throw new InvalidOperationException("L7 gameplay requires a HUD layer.");
+
                 _input = _container.Resolve<IInputService>();
                 _input.IsEnabled = false;
                 _pause = _container.Resolve<IPauseService>();
@@ -63,13 +67,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 _stages = _container.Resolve<StageProviderService>();
                 Entity building = _container.Resolve<BuildingFactory>().Create(Vector3.zero, _inputArgs.Level);
 
-                if (_hudLayer != null)
-                {
-                    var view = _container.Resolve<ViewsFactory>().Create<L7GameplayHudView>(ViewIDs.L7GameplayHud, _hudLayer);
-                    _hudPresenter = new L7GameplayHudPresenter(view, building, _container.Resolve<WalletService>(),
-                        _stages, _container.Resolve<TimerService>(), _gameplayStatesContext, _result);
-                    _hudPresenter.Initialize();
-                }
+                InitializeHud(building);
             }
             else
             {
@@ -81,6 +79,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
         public override void Run()
         {
+            if (_inputArgs.Level != null && _hudPresenter == null)
+                throw new InvalidOperationException("L7 gameplay HUD was not initialized.");
+
             _isRunning = true;
 
             if (_input != null)
@@ -124,6 +125,24 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             }
 
             _entitiesLifeContext.ProcessReleaseRequests();
+        }
+
+        private void InitializeHud(Entity building)
+        {
+            L7GameplayHudView view = _container.Resolve<ViewsFactory>()
+                .Create<L7GameplayHudView>(ViewIDs.L7GameplayHud, _hudLayer);
+
+            L7GameplayHudPresenter presenter = new L7GameplayHudPresenter(
+                view,
+                building,
+                _container.Resolve<WalletService>(),
+                _stages,
+                _container.Resolve<TimerService>(),
+                _gameplayStatesContext,
+                _result);
+
+            presenter.Initialize();
+            _hudPresenter = presenter;
         }
 
         private void Update()

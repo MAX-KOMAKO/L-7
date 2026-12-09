@@ -1,11 +1,11 @@
 {
   "WalletData": {
-    "Gold": 95,
+    "Gold": 60,
     "Diamond": 25
   },
   "CompletedLevels": [
     1
   ],
-  "WinsCount": 3,
+  "WinsCount": 4,
   "DefeatsCount": 2
 }

@@ -48,11 +48,19 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
 
             viewInstance.Initialize(_collidersRegistryService);
 
-            viewInstance.Link(entity);
+            try
+            {
+                viewInstance.Link(entity);
+                _entityToMono.Add(entity, viewInstance);
 
-            _entityToMono.Add(entity, viewInstance);
-
-            return viewInstance;
+                return viewInstance;
+            }
+            catch
+            {
+                viewInstance.Cleanup(entity);
+                Object.Destroy(viewInstance.gameObject);
+                throw;
+            }
         }
 
         public void Initialize()

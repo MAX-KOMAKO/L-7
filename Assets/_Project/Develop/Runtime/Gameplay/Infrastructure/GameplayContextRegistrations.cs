@@ -63,17 +63,41 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             if (args.Level != null)
             {
                 container.RegisterAsSingle(_ => args.Level);
-                container.RegisterAsSingle<IPauseService>(c => new GameplayPauseService(
-                    c.Resolve<EntitiesLifeContext>(), c.Resolve<IInputService>()));
-                container.RegisterAsSingle(c => c.Resolve<TimerServiceFactory>().Create(args.Level.RestDuration));
-                container.RegisterAsSingle(c => new MinePlacementService(
-                    args.Level, c.Resolve<BuildingHolderService>(),
-                    c.Resolve<ConfigsProviderService>().GetConfig<MineConfig>(),
-                    c.Resolve<WalletService>(), c.Resolve<EntitiesFactory>()));
-                container.RegisterAsSingle(c => new GameResultService(
-                    c.Resolve<PlayerStatsService>(), c.Resolve<WalletService>(), c.Resolve<PlayerDataProvider>(),
-                    c.Resolve<SceneSwitcherService>(), c.Resolve<ICoroutinesPerformer>()));
+                container.RegisterAsSingle<IPauseService>(CreateGameplayPauseService);
+                container.RegisterAsSingle(c => CreateRestTimer(c, args.Level));
+                container.RegisterAsSingle(c => CreateMinePlacementService(c, args.Level));
+                container.RegisterAsSingle(CreateGameResultService);
             }
+        }
+
+        private static GameplayPauseService CreateGameplayPauseService(DIContainer container)
+        {
+            return new GameplayPauseService(
+                container.Resolve<EntitiesLifeContext>(),
+                container.Resolve<IInputService>());
+        }
+
+        private static TimerService CreateRestTimer(DIContainer container, LevelConfig level)
+            => container.Resolve<TimerServiceFactory>().Create(level.RestDuration);
+
+        private static MinePlacementService CreateMinePlacementService(DIContainer container, LevelConfig level)
+        {
+            return new MinePlacementService(
+                level,
+                container.Resolve<BuildingHolderService>(),
+                container.Resolve<ConfigsProviderService>().GetConfig<MineConfig>(),
+                container.Resolve<WalletService>(),
+                container.Resolve<EntitiesFactory>());
+        }
+
+        private static GameResultService CreateGameResultService(DIContainer container)
+        {
+            return new GameResultService(
+                container.Resolve<PlayerStatsService>(),
+                container.Resolve<WalletService>(),
+                container.Resolve<PlayerDataProvider>(),
+                container.Resolve<SceneSwitcherService>(),
+                container.Resolve<ICoroutinesPerformer>());
         }
 
         private static GameplayStatesContext CreateGameplayStatesContext(DIContainer c, GameplayInputArgs args)

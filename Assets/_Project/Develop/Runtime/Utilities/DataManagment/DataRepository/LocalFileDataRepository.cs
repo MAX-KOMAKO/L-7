@@ -42,7 +42,26 @@ namespace Assets._Project.Develop.Runtime.Utilities.DataManagment.DataRepository
 
         public IEnumerator Write(string key, string serializedData, Action onWritten = null)
         {
-            File.WriteAllText(FullPathFor(key), serializedData);
+            string path = FullPathFor(key);
+            string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+            Directory.CreateDirectory(_folderPath);
+
+            try
+            {
+                File.WriteAllText(temporaryPath, serializedData);
+
+                if (File.Exists(path))
+                    File.Replace(temporaryPath, path, null);
+                else
+                    File.Move(temporaryPath, path);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+
             onWritten?.Invoke();
 
             yield break;
