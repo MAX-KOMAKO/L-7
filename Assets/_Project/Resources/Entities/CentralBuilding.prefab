@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 2889786364005343069}
   - component: {fileID: 4662181333218693703}
   - component: {fileID: 6392923679173980874}
+  - component: {fileID: 7106274056408212083}
+  - component: {fileID: 8687639123354946042}
   m_Layer: 8
   m_Name: Visual
   m_TagString: Untagged
@@ -61,7 +63,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: c4f5616a7922c497dbe0829df7c7ac93, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -83,6 +85,42 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!95 &7106274056408212083
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2035456230373944612}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 1ea39513222944d908b8513a0df04d4a, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &8687639123354946042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2035456230373944612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bfc396657b1741d2a29e1ec10087696, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _animator: {fileID: 7106274056408212083}
+  _damageWavesPrefab: {fileID: 990751415656698178, guid: d1ace3e08519c4e19a8e2c874d0e8683,
+    type: 3}
 --- !u!1 &6704466479952985954
 GameObject:
   m_ObjectHideFlags: 0
@@ -95,6 +133,7 @@ GameObject:
   - component: {fileID: 1186546679307960296}
   - component: {fileID: 4484296557415230806}
   - component: {fileID: 7443888436575919273}
+  - component: {fileID: 9021170757033097424}
   m_Layer: 8
   m_Name: CentralBuilding
   m_TagString: Untagged
@@ -163,3 +202,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 1.8, z: 1.5}
   m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &9021170757033097424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6704466479952985954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5434115b612c74de7a8757c02270072d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _explosionEffectPrefab: {fileID: 2906587359912061731, guid: a7424c1e2eb264e6d87ab1d7f26fdd2e,
+    type: 3}

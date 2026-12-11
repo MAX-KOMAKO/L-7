@@ -23,4 +23,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
     {
         public ReactiveEvent<Vector3> Value;
     }
+
+    public class AreaDamagePerformed : IEntityComponent
+    {
+        public ReactiveEvent<Vector3> Value;
+    }
 }

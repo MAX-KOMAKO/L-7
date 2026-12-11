@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5318048680523743053}
   - component: {fileID: 662348145236046776}
   - component: {fileID: 6885547143327321166}
+  - component: {fileID: 8654588187733816557}
   m_Layer: 0
   m_Name: Mine
   m_TagString: Untagged
@@ -58,6 +59,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08eb8b0e47e413440826d4700043ecda, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &8654588187733816557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1006585049653345362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5434115b612c74de7a8757c02270072d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _explosionEffectPrefab: {fileID: 2906587359912061731, guid: a7424c1e2eb264e6d87ab1d7f26fdd2e,
+    type: 3}
 --- !u!1 &5339869530349227715
 GameObject:
   m_ObjectHideFlags: 0
@@ -119,7 +134,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 27c8fcdd9f38b46c1aabbfa599515c49, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

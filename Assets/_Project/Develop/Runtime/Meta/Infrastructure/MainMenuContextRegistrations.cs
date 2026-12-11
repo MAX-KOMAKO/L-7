@@ -13,6 +13,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
         {
             container.RegisterAsSingle(CreateMainMenuUIRoot).NonLazy();
             container.RegisterAsSingle(CreateMainMenuPresentersFactory);
+
             if (useLegacyMenu)
             {
                 container.RegisterAsSingle(CreateMainMenuScreenPresenter).NonLazy();
@@ -20,6 +21,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
             }
             else
             {
+                container.RegisterAsSingle(CreateL7MainMenuPopupService);
                 container.RegisterAsSingle(CreateL7MainMenuPresenter).NonLazy();
             }
         }
@@ -37,6 +39,15 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
                 c.Resolve<ViewsFactory>(),
                 c.Resolve<ProjectPresentersFactory>(),
                 c.Resolve<MainMenuUIRoot>());
+        }
+
+        private static MainMenuPopupService CreateL7MainMenuPopupService(DIContainer c)
+        {
+            return new MainMenuPopupService(
+                c.Resolve<ViewsFactory>(),
+                c.Resolve<ProjectPresentersFactory>(),
+                c.Resolve<MainMenuUIRoot>(),
+                c.Resolve<MainMenuPresentersFactory>());
         }
 
         private static MainMenuUIRoot CreateMainMenuUIRoot(DIContainer c)

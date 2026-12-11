@@ -16,6 +16,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
         private ReactiveVariable<float> _damage;
         private ReactiveVariable<float> _radius;
         private LayerMask _mask;
+        private ReactiveEvent<Vector3> _performed;
         private IDisposable _requestSubscription;
         private bool _isProcessing;
 
@@ -42,6 +43,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                 throw new InvalidOperationException("Area damage source has an unassigned component value.");
             }
 
+            _performed = entity.GetComponent<AreaDamagePerformed>().Value;
+
+            if (_performed == null)
+                throw new InvalidOperationException("Area damage performed event is unassigned.");
+
             _source = entity;
             _damage = entity.AreaDamage;
             _radius = entity.AreaDamageRadius;
@@ -57,6 +63,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
             _source = null;
             _damage = null;
             _radius = null;
+            _performed = null;
         }
 
         private void OnDamageRequest(Vector3 center)
@@ -94,6 +101,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                         EntitiesHelper.TryTakeDamageFrom(source, target, damage);
                     }
                 }
+
+                _performed.Invoke(center);
             }
             finally
             {

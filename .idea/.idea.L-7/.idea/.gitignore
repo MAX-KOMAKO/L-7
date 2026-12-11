@@ -1,0 +1,8 @@
+# Игнорируемые файлы по умолчанию
+/shelf/
+/workspace.xml
+# Игнорируемые файлы Rider
+/projectSettingsUpdater.xml
+/.idea.L-7.iml
+/modules.xml
+/contentModel.xml

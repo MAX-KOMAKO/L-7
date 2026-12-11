@@ -7,26 +7,34 @@ using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.UI.MainMenu
 {
     public class L7MainMenuPresenter : IPresenter
     {
+        private const float ExitClickDelay = 0.16f;
+
         private readonly L7MainMenuView _view;
         private readonly LevelsListConfig _catalog;
         private readonly IReadOnlyVariable<int> _gold;
         private readonly PlayerStatsService _stats;
         private readonly SceneSwitcherService _sceneSwitcher;
         private readonly ICoroutinesPerformer _coroutines;
+        private readonly MainMenuPopupService _popupService;
 
         private IDisposable _goldSubscription;
         private IDisposable _winsSubscription;
         private IDisposable _defeatsSubscription;
         private bool _isStarting;
+        private bool _isExiting;
+        private bool _isPopupOpen;
+        private bool _isDisposed;
 
         public L7MainMenuPresenter(L7MainMenuView view, LevelsListConfig catalog, WalletService wallet,
-            PlayerStatsService stats, SceneSwitcherService sceneSwitcher, ICoroutinesPerformer coroutines)
+            PlayerStatsService stats, SceneSwitcherService sceneSwitcher, ICoroutinesPerformer coroutines,
+            MainMenuPopupService popupService)
         {
             _view = view;
             _catalog = catalog;
@@ -34,6 +42,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _stats = stats;
             _sceneSwitcher = sceneSwitcher;
             _coroutines = coroutines;
+            _popupService = popupService;
         }
 
         public void Initialize()
@@ -41,24 +50,82 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _view.ShowGold(_gold.Value);
             _view.ShowWins(_stats.WinsCount.Value);
             _view.ShowDefeats(_stats.DefeatsCount.Value);
-            _view.SetPlayEnabled(true);
+            UpdateButtons();
             _goldSubscription = _gold.Subscribe((_, value) => _view.ShowGold(value));
             _winsSubscription = _stats.WinsCount.Subscribe((_, value) => _view.ShowWins(value));
             _defeatsSubscription = _stats.DefeatsCount.Subscribe((_, value) => _view.ShowDefeats(value));
             _view.PlayRequested += OnPlayRequested;
+            _view.HowToPlayRequested += OnHowToPlayRequested;
+            _view.ExitRequested += OnExitRequested;
         }
 
         public void Dispose()
         {
+            _isDisposed = true;
             _view.PlayRequested -= OnPlayRequested;
+            _view.HowToPlayRequested -= OnHowToPlayRequested;
+            _view.ExitRequested -= OnExitRequested;
             _goldSubscription?.Dispose();
             _winsSubscription?.Dispose();
             _defeatsSubscription?.Dispose();
         }
 
+        private void OnHowToPlayRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
+                return;
+
+            _isPopupOpen = true;
+            UpdateButtons();
+
+            try
+            {
+                _popupService.OpenHowToPlayPopup(OnPopupClosed);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                OnPopupClosed();
+            }
+        }
+
+        private void OnPopupClosed()
+        {
+            _isPopupOpen = false;
+
+            if (_isDisposed == false)
+                UpdateButtons();
+        }
+
+        private void UpdateButtons()
+        {
+            bool enabled = _isStarting == false && _isExiting == false && _isPopupOpen == false && _isDisposed == false;
+            _view.SetPlayEnabled(enabled);
+            _view.SetHowToPlayEnabled(enabled);
+            _view.SetExitEnabled(enabled);
+        }
+
+        private void OnExitRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
+            {
+                return;
+            }
+
+            _isExiting = true;
+            UpdateButtons();
+            _coroutines.StartPerform(QuitAfterClick());
+        }
+
+        private IEnumerator QuitAfterClick()
+        {
+            yield return new WaitForSecondsRealtime(ExitClickDelay);
+            Application.Quit();
+        }
+
         private void OnPlayRequested()
         {
-            if (_isStarting)
+            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
             {
                 return;
             }
@@ -83,14 +150,14 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 int index = UnityEngine.Random.Range(0, _catalog.Levels.Count);
                 var arguments = new GameplayInputArgs(_catalog.Levels[index]);
                 _isStarting = true;
-                _view.SetPlayEnabled(false);
+                UpdateButtons();
                 _coroutines.StartPerform(_sceneSwitcher.ProcessSwitchTo(Scenes.L7Gameplay, arguments));
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
                 _isStarting = false;
-                _view.SetPlayEnabled(true);
+                UpdateButtons();
             }
         }
     }

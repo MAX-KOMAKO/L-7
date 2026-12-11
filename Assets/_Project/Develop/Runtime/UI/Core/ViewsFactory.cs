@@ -17,6 +17,7 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             {ViewIDs.L7MainMenuScreen, "UI/MainMenu/L7MainMenuView" },
             {ViewIDs.L7GameplayHud, "UI/Gameplay/L7GameplayHUD" },
             {ViewIDs.TestPopup, "UI/TestPopup" },
+            {ViewIDs.HowToPlayPopup, "UI/MainMenu/HowToPlayPopup" },
             {ViewIDs.LevelTile, "UI/LevelsMenuPopup/LevelTile" },
             {ViewIDs.LevelsMenuPopup, "UI/LevelsMenuPopup/LevelsMenuPopup" }
         };
@@ -36,7 +37,11 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             TView view = instance.GetComponent<TView>();
 
             if (view == null)
+            {
+                instance.SetActive(false);
+                Object.Destroy(instance);
                 throw new InvalidOperationException($"Not found {typeof(TView)} component on view instance");
+            }
 
             return view;
         }

@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Building;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Building;
 using Assets._Project.Develop.Runtime.Gameplay.Common;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Entities;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
@@ -84,7 +84,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddAreaDamage(new ReactiveVariable<float>(explosionConfig.Damage))
                 .AddAreaDamageRadius(new ReactiveVariable<float>(explosionConfig.Radius))
                 .AddAreaDamageMask(Layers.CharactersMask)
-                .AddAreaDamageRequest();
+                .AddAreaDamageRequest()
+                .AddComponent(new AreaDamagePerformed { Value = new ReactiveEvent<Vector3>() });
 
             ICompositeCondition canApplyDamage = new CompositeCondition()
                 .Add(new FuncCondition(() => building.IsDead.Value == false))
@@ -207,7 +208,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
             if (config.HasValidSettings() == false)
             {
-                throw new ArgumentException("Kamikaze requires a prefab path, positive finite health, speeds and distance, and non-negative finite damage.", nameof(config));
+                throw new ArgumentException("Kamikaze requires a prefab path, positive finite health, speeds and distance, and non-negative finite damage and death process time.", nameof(config));
             }
 
             BuildingHolderService buildingHolder = _container.Resolve<BuildingHolderService>();
@@ -238,6 +239,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddCurrentHealth(new ReactiveVariable<float>(config.MaxHealth))
                 .AddMaxHealth(new ReactiveVariable<float>(config.MaxHealth))
                 .AddIsDead()
+                .AddInDeathProcess()
+                .AddDeathProcessInitialTime(new ReactiveVariable<float>(config.DeathProcessTime))
+                .AddDeathProcessCurrentTime()
                 .AddTakeDamageRequest()
                 .AddTakeDamageEvent()
                 .AddSelfExplosionDistance(new ReactiveVariable<float>(config.SelfExplosionDistance))
@@ -250,7 +254,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
             ICompositeCondition mustDie = new CompositeCondition()
                 .Add(new FuncCondition(() => enemy.CurrentHealth.Value <= 0 || enemy.IsDetonated.Value));
             ICompositeCondition mustSelfRelease = new CompositeCondition()
-                .Add(new FuncCondition(() => enemy.IsDead.Value));
+                .Add(new FuncCondition(() => enemy.IsDead.Value))
+                .Add(new FuncCondition(() => enemy.InDeathProcess.Value == false));
 
             enemy
                 .AddCanMove(canAct)
@@ -266,6 +271,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddSystem(new RigidbodyRotationSystem())
                 .AddSystem(new ApplyDamageSystem())
                 .AddSystem(new SelfExplosionSystem(buildingHolder, _entitiesLifeContext))
+                .AddSystem(new DeathProcessTimerSystem())
                 .AddSystem(new DeathSystem())
                 .AddSystem(new DisableCollidersOnDeathSystem())
                 .AddSystem(new SelfReleaseSystem(_entitiesLifeContext));
@@ -429,6 +435,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddAreaDamageRadius(new ReactiveVariable<float>(config.DamageRadius))
                 .AddAreaDamageMask(Layers.CharactersMask)
                 .AddAreaDamageRequest()
+                .AddComponent(new AreaDamagePerformed { Value = new ReactiveEvent<Vector3>() })
                 .AddIsDetonated()
                 .AddIsDead();
 

@@ -16,5 +16,6 @@ MonoBehaviour:
   <MaxHealth>k__BackingField: 20
   <MoveSpeed>k__BackingField: 2
   <RotationSpeed>k__BackingField: 360
-  <SelfExplosionDistance>k__BackingField: 1.5
+  <SelfExplosionDistance>k__BackingField: 1.4
   <SelfExplosionDamage>k__BackingField: 10
+  <DeathProcessTime>k__BackingField: 0.6

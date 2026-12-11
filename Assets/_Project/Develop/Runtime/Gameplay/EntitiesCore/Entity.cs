@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.Common;
+using Assets._Project.Develop.Runtime.Gameplay.Common;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MovementFeature;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -10,6 +10,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 {
     public partial class Entity : IDisposable
     {
+        public event Action<Entity> Initialized;
+        public event Action<Entity> InitializationFailed;
+
         private readonly Dictionary<Type, IEntityComponent> _components = new();
 
         private readonly List<IEntitySystem> _systems = new();
@@ -19,15 +22,39 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
         private readonly List<IDisposableSystem> _disposables = new();
 
         private bool _isInit;
+        private bool _hasStartedInitialization;
+        private bool _hasFailedInitialization;
 
         public bool IsInit => _isInit;
 
         public void Initialize()
         {
-            foreach (IInitializableSystem initializable in _initializables)
-                initializable.OnInit(this);
+            if (_hasStartedInitialization)
+                throw new InvalidOperationException("Entity can only be initialized once.");
 
-            _isInit = true;
+            _hasStartedInitialization = true;
+
+            int initializedCount = 0;
+
+            try
+            {
+                foreach (IInitializableSystem initializable in _initializables)
+                {
+                    initializable.OnInit(this);
+                    initializedCount++;
+                }
+
+                _isInit = true;
+                Initialized?.Invoke(this);
+            }
+            catch
+            {
+                _isInit = false;
+                _hasFailedInitialization = true;
+                DisposeInitializedSystems(initializedCount);
+                NotifyInitializationFailed();
+                throw;
+            }
         }
 
         public void OnUpdate(float deltaTime)
@@ -41,6 +68,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
         public void Dispose()
         {
+            if (_hasFailedInitialization)
+                return;
+
             foreach (IDisposableSystem disposable in _disposables)
                 disposable.OnDispose();
 
@@ -60,9 +90,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
 
         public bool TryGetComponent<TComponent>(out TComponent component) where TComponent : class, IEntityComponent
         {
-            if(_components.TryGetValue(typeof(TComponent), out IEntityComponent findedObject))
+            if (_components.TryGetValue(typeof(TComponent), out IEntityComponent foundComponent))
             {
-                component = (TComponent)findedObject;
+                component = (TComponent)foundComponent;
                 return true;
             }
 
@@ -100,6 +130,37 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 _disposables.Add(disposable);
 
             return this;
+        }
+
+        private void DisposeInitializedSystems(int initializedCount)
+        {
+            foreach (IDisposableSystem disposable in _disposables)
+            {
+                if (disposable is IInitializableSystem initializable
+                    && _initializables.IndexOf(initializable) >= initializedCount)
+                    continue;
+
+                try
+                {
+                    disposable.OnDispose();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                }
+            }
+        }
+
+        private void NotifyInitializationFailed()
+        {
+            try
+            {
+                InitializationFailed?.Invoke(this);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
     }
 }

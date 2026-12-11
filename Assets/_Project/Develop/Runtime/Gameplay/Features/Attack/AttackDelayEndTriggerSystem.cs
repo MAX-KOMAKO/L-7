@@ -27,7 +27,23 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
             _startAttackEvent = entity.StartAttackEvent;
 
             _timerDisposable = _attackProcessCurrentTime.Subscribe(OnTimerChanged);
-            _startAttackDisposable = _startAttackEvent.Subscribe(OnStartAttack);
+
+            try
+            {
+                _startAttackDisposable = _startAttackEvent.Subscribe(OnStartAttack);
+            }
+            catch
+            {
+                _timerDisposable.Dispose();
+                _timerDisposable = null;
+                throw;
+            }
+        }
+
+        public void OnDispose()
+        {
+            _timerDisposable.Dispose();
+            _startAttackDisposable.Dispose();
         }
 
         private void OnStartAttack()
@@ -40,18 +56,12 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
             if (_alreadyAttacked)
                 return;
 
-            if(currentTime >= _delay.Value)
+            if (currentTime >= _delay.Value)
             {
                 Debug.Log("Задержка перед атакой закончилась");
                 _attackDelayEndEvent.Invoke();
                 _alreadyAttacked = true;
             }
-        }
-
-        public void OnDispose()
-        {
-            _timerDisposable.Dispose();
-            _startAttackDisposable.Dispose();
         }
     }
 }

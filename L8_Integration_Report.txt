@@ -1,0 +1,102 @@
+Л8 — визуальная интеграция в Unity 2022.3.16f1
+10 декабря 2026 г. | Проект /Users/max/Downloads/L-7
+
+Выполнено через Unity MCP в Edit Mode.
+Модуль 02. На существующих Visual добавлены Animator и EntityView. Kamikaze:
+Idle 0.5 с, Walk 0.5 с в цикле по IsWalking, Death 0.4 с без цикла. IsDead запускает
+Death из Any State без задержки и самоперехода. Таймер конфига 0.6 с подтверждён.
+Башня: Idle 0.5 с и Hit 0.23 с по TakeDamage с возвратом в Idle. Always Animate.
+Клипы меняют локальный масштаб только Visual. Событий анимации нет.
+
+Модуль 03. Общий NeonExplosion — корневой ParticleSystem. Burst 22, lifetime 0.35–0.56 с,
+Sphere 0.18 с подъёмом эмиттера 0.68, жёлто-оранжевый цвет, затухание и уменьшение,
+Loop выключен, Play On Awake, Stop Action Destroy. Материал URP Particles/Unlit.
+Подтверждена ровно одна ссылка на эффект на каждом из трёх игровых префабов.
+
+Модули 04–05. Тёмный фон камеры и ровное тёмное поле, сохранены ортографическая
+проекция и размер 9. Светящиеся URP Lit материалы башни, врагов и мин. Bloom не
+добавлялся. Меню с заголовком, статистикой и двумя кнопками. HUD с разнесёнными
+счётчиками, встроенными спрайтами здоровья и золота и подсказкой. У HUD отключены
+Raycast Target. Цвет и свечение при фактическом рендеринге требуют проверки в игре.
+
+Модули 06–07. HowToPlayPopup подключён к существующим View и Presenter. Expand,
+полноэкранный Anticlicker, адаптивное тело и один постоянный вызов Close.
+Canvas — Scale With Screen Size, 1920×1080, Match 0.5 (меню уже использовало эти
+значения). Edit Mode проверка геометрии прошла для 1920×1080, 1280×720, 1440×1080,
+2560×1080 и 1920×1200. Проверены границы RectTransform, высота текста попапа
+и расчётное попадание поля в ортографический кадр.
+
+Компиляция и сохранение
+После запроса компиляции MCP переподключился. Редактор вернулся в состояние
+готовности, ошибок C# в Console не обнаружено. Два сообщения GUIStyle были до
+правок. При переподключении зарегистрировано сообщение WebSocket is not initialised.
+Сцена и префабы перечитаны. Проверены ссылки Animator, FX, меню, HUD, попапа
+и отсутствие Missing Script в затронутых префабах и сцене.
+
+Модуль 08
+T01 NOT RUN — запуск игры. Ссылки меню и HUD проверены в Edit Mode.
+T02 NOT RUN — реальные ходьба и попадание. Проверены клипы и ссылки.
+T03 NOT RUN — смерть и самоподрыв в игре. Проверены клипы и таймер.
+T04 NOT RUN — реальные взрывы и очистка. Проверены ParticleSystem и ссылки.
+T05 NOT RUN — последняя анимация и пауза при победе.
+T06 NOT RUN — победа, поражение, награды, стоимость мины и сохранение.
+T07 NOT RUN — открытие, блокировка кликов и legacy в игре. Ссылки и Close проверены.
+T08 NOT RUN — визуальная и интерактивная приёмка. Геометрия на 5 размерах прошла.
+T09 PASS — редакторские проверки завершены; временных скриптов и ассетов в Assets нет,
+существующие .meta совпадают с резервной копией, runtime C# не менялся.
+Play Mode и standalone не запускались. Игровые скриншоты не снимались.
+Портретная ориентация не проверялась.
+
+Резервная копия: /Users/max/Downloads/L-7/L8_Backup_2026-12-10
+SHA-256 Assets/PlayerData.json совпадает с исходной:
+f40776de2a3adedfe194eae18b61a1b59d91fac7e918ed608e9bcbe9824b2a64
+
+Изменённые ассеты
+Assets/_Project/Resources/Entities/CentralBuilding.prefab
+Assets/_Project/Resources/Entities/Kamikaze.prefab
+Assets/_Project/Resources/Entities/Mine.prefab
+Assets/_Project/Resources/UI/Gameplay/L7GameplayHUD.prefab
+Assets/_Project/Resources/UI/MainMenu/L7MainMenuView.prefab
+Assets/_Project/Scenes/L7Draft.unity
+
+Новые файлы
+Assets/_Project/Resources/L8Visual/Animation.meta
+Assets/_Project/Resources/L8Visual/Animation/CentralBuilding.controller
+Assets/_Project/Resources/L8Visual/Animation/CentralBuilding.controller.meta
+Assets/_Project/Resources/L8Visual/Animation/CentralBuildingHit.anim
+Assets/_Project/Resources/L8Visual/Animation/CentralBuildingHit.anim.meta
+Assets/_Project/Resources/L8Visual/Animation/CentralBuildingIdle.anim
+Assets/_Project/Resources/L8Visual/Animation/CentralBuildingIdle.anim.meta
+Assets/_Project/Resources/L8Visual/Animation/Kamikaze.controller
+Assets/_Project/Resources/L8Visual/Animation/Kamikaze.controller.meta
+Assets/_Project/Resources/L8Visual/Animation/KamikazeDeath.anim
+Assets/_Project/Resources/L8Visual/Animation/KamikazeDeath.anim.meta
+Assets/_Project/Resources/L8Visual/Animation/KamikazeIdle.anim
+Assets/_Project/Resources/L8Visual/Animation/KamikazeIdle.anim.meta
+Assets/_Project/Resources/L8Visual/Animation/KamikazeWalk.anim
+Assets/_Project/Resources/L8Visual/Animation/KamikazeWalk.anim.meta
+Assets/_Project/Resources/L8Visual/Effects.meta
+Assets/_Project/Resources/L8Visual/Effects/NeonExplosion.prefab
+Assets/_Project/Resources/L8Visual/Effects/NeonExplosion.prefab.meta
+Assets/_Project/Resources/L8Visual/Materials.meta
+Assets/_Project/Resources/L8Visual/Materials/CentralBuilding.mat
+Assets/_Project/Resources/L8Visual/Materials/CentralBuilding.mat.meta
+Assets/_Project/Resources/L8Visual/Materials/Kamikaze.mat
+Assets/_Project/Resources/L8Visual/Materials/Kamikaze.mat.meta
+Assets/_Project/Resources/L8Visual/Materials/Mine.mat
+Assets/_Project/Resources/L8Visual/Materials/Mine.mat.meta
+Assets/_Project/Resources/L8Visual/Materials/PlayingField.mat
+Assets/_Project/Resources/L8Visual/Materials/PlayingField.mat.meta
+Assets/_Project/Resources/L8Visual/Materials/Sparks.mat
+Assets/_Project/Resources/L8Visual/Materials/Sparks.mat.meta
+Assets/_Project/Resources/L8Visual.meta
+Assets/_Project/Resources/UI/MainMenu/HowToPlayPopup.prefab
+Assets/_Project/Resources/UI/MainMenu/HowToPlayPopup.prefab.meta
+
+Ручная проверка
+- Запустить GameEntryPoint. Открыть и закрыть How to play несколько раз, проверить
+  блокировку фоновых кликов и повторное открытие после возврата.
+- Проверить HUD, читаемость текста и ввод на поле при всех пяти разрешениях.
+- Проверить ходьбу, смерть, реакцию башни и по одному эффекту на клик, мину и самоподрыв.
+- Пройти победу и поражение. Проверить награду, стоимость мины, сохранение,
+  завершение последних анимаций и очистку эффектов при возврате.

@@ -1,15 +1,16 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
 {
     public class MonoEntity : MonoBehaviour
     {
-        private CollidersRegistryService _collidersRegistryService;
-
-        private Entity _linkedEntity;
-
         private readonly List<Collider> _registeredColliders = new();
+        private readonly List<EntityView> _linkedViews = new();
+
+        private CollidersRegistryService _collidersRegistryService;
+        private Entity _linkedEntity;
 
         public Entity LinkedEntity => _linkedEntity;
 
@@ -18,30 +19,65 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
             _collidersRegistryService = collidersRegistryService;
         }
 
+        private void OnDestroy()
+        {
+            if (_linkedEntity != null)
+                Cleanup(_linkedEntity);
+        }
+
         public void Link(Entity entity)
         {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+
+            if (_linkedEntity == entity)
+                return;
+
+            if (_linkedEntity != null)
+                throw new InvalidOperationException("MonoEntity is already linked to another entity.");
+
             _linkedEntity = entity;
 
-            MonoEntityRegistrator[] registrators = GetComponentsInChildren<MonoEntityRegistrator>();
-
-            if (registrators != null)
-                foreach (MonoEntityRegistrator registrator in registrators)
-                    registrator.Register(entity);
+            foreach (MonoEntityRegistrator registrator in GetComponentsInChildren<MonoEntityRegistrator>())
+                registrator.Register(entity);
 
             foreach (Collider collider in GetComponentsInChildren<Collider>())
             {
                 _collidersRegistryService.Register(collider, entity);
                 _registeredColliders.Add(collider);
             }
+
+            foreach (EntityView view in GetComponentsInChildren<EntityView>(true))
+            {
+                _linkedViews.Add(view);
+                view.Link(entity);
+            }
         }
 
         public void Cleanup(Entity entity)
         {
-            foreach (Collider collider in _registeredColliders)
-                _collidersRegistryService.Unregister(collider);
+            if (_linkedEntity == null || _linkedEntity != entity)
+                return;
 
-            _registeredColliders.Clear();
             _linkedEntity = null;
+
+            try
+            {
+                foreach (EntityView view in _linkedViews)
+                {
+                    if (view != null)
+                        view.Cleanup(entity);
+                }
+            }
+            finally
+            {
+                _linkedViews.Clear();
+
+                foreach (Collider collider in _registeredColliders)
+                    _collidersRegistryService.Unregister(collider);
+
+                _registeredColliders.Clear();
+            }
         }
     }
 }

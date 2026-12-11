@@ -19,7 +19,16 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
         {
             _entities.Add(entity);
 
-            entity.Initialize();
+            try
+            {
+                entity.Initialize();
+            }
+            catch
+            {
+                _entities.Remove(entity);
+                _pendingRelease.Remove(entity);
+                throw;
+            }
 
             Added?.Invoke(entity);
         }

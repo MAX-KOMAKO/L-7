@@ -1,4 +1,5 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
+using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
+using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -51,9 +52,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
             {
                 _preperationTriggerService.Update(deltaTime);
             }
-            else if (_input.TryGetActionPoint(out Vector3 point))
+            else if (_input.TryGetActionPoint(out Vector3 point) && _placement.TryPlace(point))
             {
-                _placement.TryPlace(point);
+                AudioManager.Instance?.PlayMinePlaced();
             }
         }
 

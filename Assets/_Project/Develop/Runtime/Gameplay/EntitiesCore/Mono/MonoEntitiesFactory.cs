@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Infrastructure.DI;
+using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.AssetsManagment;
 using System;
 using System.Collections.Generic;
@@ -27,6 +27,21 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
             _collidersRegistryService = collidersRegistryService;
         }
 
+        public void Initialize()
+        {
+            _entitiesLifeContext.Released += OnEntityReleased;
+        }
+
+        public void Dispose()
+        {
+            _entitiesLifeContext.Released -= OnEntityReleased;
+
+            foreach (KeyValuePair<Entity, MonoEntity> pair in _entityToMono)
+                CleanupFor(pair.Key, pair.Value);
+
+            _entityToMono.Clear();
+        }
+
         public MonoEntity Create(Entity entity, Vector3 position, string path)
             => Create(entity, position, LoadPrefab(path));
 
@@ -52,44 +67,46 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
             {
                 viewInstance.Link(entity);
                 _entityToMono.Add(entity, viewInstance);
+                entity.InitializationFailed += OnEntityReleased;
 
                 return viewInstance;
             }
             catch
             {
-                viewInstance.Cleanup(entity);
-                Object.Destroy(viewInstance.gameObject);
+                try
+                {
+                    viewInstance.Cleanup(entity);
+                }
+                finally
+                {
+                    Object.Destroy(viewInstance.gameObject);
+                }
+
                 throw;
             }
         }
 
-        public void Initialize()
-        {
-            _entitiesLifeContext.Released += OnEntityReleased;
-        }
-
-        public void Dispose()
-        {
-            _entitiesLifeContext.Released -= OnEntityReleased;
-
-            foreach (Entity entity in _entityToMono.Keys)
-                CleanupFor(entity);
-
-            _entityToMono.Clear();
-        }
-
         private void OnEntityReleased(Entity entity)
         {
-            CleanupFor(entity);
-
-            _entityToMono.Remove(entity);
+            if (_entityToMono.Remove(entity, out MonoEntity monoEntity))
+                CleanupFor(entity, monoEntity);
         }
 
-        private void CleanupFor(Entity entity)
+        private void CleanupFor(Entity entity, MonoEntity monoEntity)
         {
-            MonoEntity monoEntity = _entityToMono[entity];
-            monoEntity.Cleanup(entity);
-            Object.Destroy(monoEntity.gameObject);
+            entity.InitializationFailed -= OnEntityReleased;
+
+            if (monoEntity == null)
+                return;
+
+            try
+            {
+                monoEntity.Cleanup(entity);
+            }
+            finally
+            {
+                Object.Destroy(monoEntity.gameObject);
+            }
         }
     }
 }

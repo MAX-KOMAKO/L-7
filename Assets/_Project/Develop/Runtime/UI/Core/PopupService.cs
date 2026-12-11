@@ -15,7 +15,7 @@ namespace Assets._Project.Develop.Runtime.UI.Core
         private readonly Dictionary<PopupPresenterBase, PopupInfo> _presenterToInfo = new();
 
         protected PopupService(
-            ViewsFactory viewsFactory, 
+            ViewsFactory viewsFactory,
             ProjectPresentersFactory presentersFactory)
         {
             ViewsFactory = viewsFactory;
@@ -78,10 +78,46 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             PopupInfo popupInfo = new PopupInfo(view, closedCallback);
 
             _presenterToInfo.Add(popup, popupInfo);
-            popup.Initialize();
-            popup.Show();
 
-            popup.CloseRequest += ClosePopup;
+            try
+            {
+                popup.Initialize();
+                popup.Show();
+                popup.CloseRequest += ClosePopup;
+            }
+            catch
+            {
+                CleanupFailedPopup(popup, view);
+                throw;
+            }
+        }
+
+        private void CleanupFailedPopup(PopupPresenterBase popup, PopupViewBase view)
+        {
+            popup.CloseRequest -= ClosePopup;
+            _presenterToInfo.Remove(popup);
+
+            try
+            {
+                popup.Dispose();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+
+            try
+            {
+                if (view != null)
+                {
+                    view.gameObject.SetActive(false);
+                    ViewsFactory.Release(view);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         private void DisposeFor(PopupPresenterBase popup)
