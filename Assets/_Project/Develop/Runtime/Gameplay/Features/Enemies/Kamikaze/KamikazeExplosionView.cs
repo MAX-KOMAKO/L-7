@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -37,7 +36,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
             {
                 ApplyVisual(() =>
                 {
-                    AudioManager.Instance?.PlayExplosion();
                     Instantiate(_explosionEffectPrefab, _sourceTransform.position, Quaternion.identity);
                 });
             }

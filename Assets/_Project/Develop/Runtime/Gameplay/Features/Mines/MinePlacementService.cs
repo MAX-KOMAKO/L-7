@@ -1,3 +1,4 @@
+using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Mines;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
@@ -16,6 +17,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Mines
         private readonly EntitiesFactory _entitiesFactory;
         private readonly Vector2 _fieldHalfExtents;
         private readonly float _buildingExclusionRadius;
+
+        private readonly ReactiveEvent _minePlaced = new();
 
         private bool _isPlacing;
 
@@ -44,6 +47,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Mines
             _entitiesFactory.LoadMinePrefab(_mineConfig);
         }
 
+        public IReadOnlyEvent MinePlaced => _minePlaced;
+
         public bool TryPlace(Vector3 position)
         {
             if (_isPlacing)
@@ -71,6 +76,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Mines
 
                 _entitiesFactory.CreateMine(position, _mineConfig);
                 _wallet.Spend(CurrencyTypes.Gold, cost);
+                _minePlaced.Invoke();
                 return true;
             }
             finally

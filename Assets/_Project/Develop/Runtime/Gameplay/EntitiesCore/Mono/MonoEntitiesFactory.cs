@@ -1,3 +1,4 @@
+using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.AssetsManagment;
 using System;
@@ -14,17 +15,20 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
         private readonly EntitiesLifeContext _entitiesLifeContext;
 
         private readonly CollidersRegistryService _collidersRegistryService;
+        private readonly IAudioPlayer _audioPlayer;
 
         private readonly Dictionary<Entity, MonoEntity> _entityToMono = new();
 
         public MonoEntitiesFactory(
             ResourcesAssetsLoader resources,
             EntitiesLifeContext entitiesLifeContext,
-            CollidersRegistryService collidersRegistryService)
+            CollidersRegistryService collidersRegistryService,
+            IAudioPlayer audioPlayer)
         {
             _resources = resources;
             _entitiesLifeContext = entitiesLifeContext;
             _collidersRegistryService = collidersRegistryService;
+            _audioPlayer = audioPlayer ?? throw new ArgumentNullException(nameof(audioPlayer));
         }
 
         public void Initialize()
@@ -61,10 +65,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
         {
             MonoEntity viewInstance = Object.Instantiate(prefab, position, Quaternion.identity, null);
 
-            viewInstance.Initialize(_collidersRegistryService);
-
             try
             {
+                viewInstance.Initialize(_collidersRegistryService, _audioPlayer);
                 viewInstance.Link(entity);
                 _entityToMono.Add(entity, viewInstance);
                 entity.InitializationFailed += OnEntityReleased;

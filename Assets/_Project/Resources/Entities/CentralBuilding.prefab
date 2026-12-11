@@ -134,6 +134,8 @@ GameObject:
   - component: {fileID: 4484296557415230806}
   - component: {fileID: 7443888436575919273}
   - component: {fileID: 9021170757033097424}
+  - component: {fileID: 3887389442268941270}
+  - component: {fileID: 5288897997832508522}
   m_Layer: 8
   m_Name: CentralBuilding
   m_TagString: Untagged
@@ -216,3 +218,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _explosionEffectPrefab: {fileID: 2906587359912061731, guid: a7424c1e2eb264e6d87ab1d7f26fdd2e,
     type: 3}
+--- !u!114 &3887389442268941270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6704466479952985954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40c68ec14d9f940f4990ca5dbc09c0de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &5288897997832508522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6704466479952985954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f1e5326e57a945de8bf2a1b2756943f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

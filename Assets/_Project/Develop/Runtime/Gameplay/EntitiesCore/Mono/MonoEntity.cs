@@ -1,3 +1,4 @@
+using Assets._Project.Develop.Runtime.Utilities.Audio;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,13 +11,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
         private readonly List<EntityView> _linkedViews = new();
 
         private CollidersRegistryService _collidersRegistryService;
+        private IAudioPlayer _audioPlayer;
         private Entity _linkedEntity;
 
         public Entity LinkedEntity => _linkedEntity;
 
-        public void Initialize(CollidersRegistryService collidersRegistryService)
+        public void Initialize(CollidersRegistryService collidersRegistryService, IAudioPlayer audioPlayer)
         {
             _collidersRegistryService = collidersRegistryService;
+            _audioPlayer = audioPlayer ?? throw new ArgumentNullException(nameof(audioPlayer));
         }
 
         private void OnDestroy()
@@ -50,6 +53,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono
             foreach (EntityView view in GetComponentsInChildren<EntityView>(true))
             {
                 _linkedViews.Add(view);
+
+                if (view is AudioEntityView audioView)
+                    audioView.Initialize(_audioPlayer);
+
                 view.Link(entity);
             }
         }

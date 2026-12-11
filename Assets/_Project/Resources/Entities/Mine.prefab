@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 662348145236046776}
   - component: {fileID: 6885547143327321166}
   - component: {fileID: 8654588187733816557}
+  - component: {fileID: 1619692259563135472}
   m_Layer: 0
   m_Name: Mine
   m_TagString: Untagged
@@ -73,6 +74,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _explosionEffectPrefab: {fileID: 2906587359912061731, guid: a7424c1e2eb264e6d87ab1d7f26fdd2e,
     type: 3}
+--- !u!114 &1619692259563135472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1006585049653345362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40c68ec14d9f940f4990ca5dbc09c0de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5339869530349227715
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.UI.Core;
 using TMPro;
 using UnityEngine;
@@ -32,10 +31,6 @@ namespace Assets._Project.Develop.Runtime.UI.Gameplay
         public void ShowResult(string message)
         {
             bool visible = string.IsNullOrEmpty(message) == false;
-            if (visible && _result.text != message)
-            {
-                AudioManager.Instance?.PlayResult(message == "Victory");
-            }
 
             _result.text = message;
             if (visible)

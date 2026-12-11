@@ -1,4 +1,5 @@
-﻿using Assets._Project.Develop.Runtime.Infrastructure.DI;
+﻿using Assets._Project.Develop.Runtime.Utilities.Audio;
+using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Meta.Features.LevelsProgression;
 using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
 using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
@@ -25,6 +26,8 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
 {
     public class ProjectContextRegistrations
     {
+        private const string AudioManagerPath = "Utilities/AudioManager";
+
         public static void Process(DIContainer container)
         {
             container.RegisterAsSingle<ICoroutinesPerformer>(CreateCoroutinesPerformer);
@@ -32,6 +35,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             container.RegisterAsSingle(CreateConfigsProviderService);
 
             container.RegisterAsSingle(CreateResourcesAssetsLoader);
+            container.RegisterAsSingle<IAudioPlayer>(CreateAudioPlayer).NonLazy();
 
             container.RegisterAsSingle(CreateSceneLoaderService);
 
@@ -53,6 +57,25 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             container.RegisterAsSingle<ISaveLoadSerivce>(CreateSaveLoadService);
 
             container.RegisterAsSingle(CreateLevelsProgressionService).NonLazy();
+        }
+
+        private static IAudioPlayer CreateAudioPlayer(DIContainer container)
+        {
+            try
+            {
+                AudioManager prefab = container.Resolve<ResourcesAssetsLoader>().Load<AudioManager>(AudioManagerPath);
+
+                if (prefab != null && prefab.transform.parent == null && prefab.gameObject.activeSelf)
+                    return Object.Instantiate(prefab);
+
+                Debug.LogWarning($"AudioManager prefab is missing or invalid at Resources path '{AudioManagerPath}'. Audio is disabled.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"AudioManager could not be created: {exception.Message}");
+            }
+
+            return new SilentAudioPlayer();
         }
 
         private static TimerServiceFactory CreateTimerService(DIContainer c)

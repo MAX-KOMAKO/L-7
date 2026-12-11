@@ -1,4 +1,5 @@
-﻿using Assets._Project.Develop.Runtime.UI.Core;
+﻿using Assets._Project.Develop.Runtime.Utilities.Audio;
+using Assets._Project.Develop.Runtime.UI.Core;
 using Assets._Project.Develop.Runtime.UI.MainMenu.HowToPlayPopup;
 using System;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
     {
         private readonly MainMenuUIRoot _uiRoot;
         private readonly MainMenuPresentersFactory _mainMenuPresentersFactory;
+        private readonly IAudioPlayer _audioPlayer;
 
         public MainMenuPopupService(
             ViewsFactory viewsFactory,
@@ -23,10 +25,12 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             ViewsFactory viewsFactory,
             ProjectPresentersFactory presentersFactory,
             MainMenuUIRoot uiRoot,
-            MainMenuPresentersFactory mainMenuPresentersFactory)
+            MainMenuPresentersFactory mainMenuPresentersFactory,
+            IAudioPlayer audioPlayer)
             : this(viewsFactory, presentersFactory, uiRoot)
         {
             _mainMenuPresentersFactory = mainMenuPresentersFactory;
+            _audioPlayer = audioPlayer ?? throw new ArgumentNullException(nameof(audioPlayer));
         }
 
         protected override Transform PopupLayer => _uiRoot.PopupsLayer;
@@ -42,6 +46,10 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             try
             {
                 view.ValidateReferences();
+
+                foreach (AudioButtonClick button in view.GetComponentsInChildren<AudioButtonClick>(true))
+                    button.Initialize(_audioPlayer);
+
                 popup = _mainMenuPresentersFactory.CreateHowToPlayPopup(view);
             }
             catch

@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -32,7 +31,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
         {
             ApplyVisual(() =>
             {
-                AudioManager.Instance?.PlayExplosion();
                 Instantiate(_explosionEffectPrefab, position, Quaternion.identity);
             });
         }

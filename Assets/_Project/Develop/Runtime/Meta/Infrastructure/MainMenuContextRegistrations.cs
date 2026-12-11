@@ -1,4 +1,5 @@
-﻿using Assets._Project.Develop.Runtime.Infrastructure.DI;
+﻿using Assets._Project.Develop.Runtime.Utilities.Audio;
+using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.UI;
 using Assets._Project.Develop.Runtime.UI.Core;
 using Assets._Project.Develop.Runtime.UI.MainMenu;
@@ -30,6 +31,11 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
         {
             var root = container.Resolve<MainMenuUIRoot>();
             var view = container.Resolve<ViewsFactory>().Create<L7MainMenuView>(ViewIDs.L7MainMenuScreen, root.HUDLayer);
+            IAudioPlayer audioPlayer = container.Resolve<IAudioPlayer>();
+
+            foreach (AudioButtonClick button in view.GetComponentsInChildren<AudioButtonClick>(true))
+                button.Initialize(audioPlayer);
+
             return container.Resolve<MainMenuPresentersFactory>().CreateL7MainMenu(view);
         }
 
@@ -47,7 +53,8 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
                 c.Resolve<ViewsFactory>(),
                 c.Resolve<ProjectPresentersFactory>(),
                 c.Resolve<MainMenuUIRoot>(),
-                c.Resolve<MainMenuPresentersFactory>());
+                c.Resolve<MainMenuPresentersFactory>(),
+                c.Resolve<IAudioPlayer>());
         }
 
         private static MainMenuUIRoot CreateMainMenuUIRoot(DIContainer c)

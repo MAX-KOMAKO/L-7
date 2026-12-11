@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -54,11 +53,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ApplyDamage
             ApplyVisual(() =>
             {
                 _animator.SetTrigger(DamageKey);
-
-                if (damage > 0)
-                {
-                    AudioManager.Instance?.PlayTowerHit();
-                }
 
                 if (damage > 0 && _damageWavesPrefab != null)
                 {

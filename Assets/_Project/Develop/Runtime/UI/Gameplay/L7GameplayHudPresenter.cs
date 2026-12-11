@@ -1,3 +1,5 @@
+using Assets._Project.Develop.Runtime.Utilities.Audio;
+using UnityEngine;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
 using Assets._Project.Develop.Runtime.Gameplay.States;
@@ -11,7 +13,11 @@ namespace Assets._Project.Develop.Runtime.UI.Gameplay
 {
     public class L7GameplayHudPresenter : IPresenter
     {
+        private const string VictoryMessage = "Victory";
+        private const string DefeatMessage = "Defeat";
+
         private readonly L7GameplayHudView _view;
+        private readonly IAudioPlayer _audioPlayer;
         private readonly Entity _building;
         private readonly IReadOnlyVariable<int> _gold;
         private readonly StageProviderService _stages;
@@ -19,11 +25,13 @@ namespace Assets._Project.Develop.Runtime.UI.Gameplay
         private readonly IReadOnlyVariable<bool> _resting;
         private readonly IReadOnlyVariable<string> _result;
         private IDisposable[] _subscriptions;
+        private bool _resultSoundPlayed;
 
         public L7GameplayHudPresenter(L7GameplayHudView view, Entity building, WalletService wallet,
-            StageProviderService stages, TimerService timer, GameplayStatesContext states, GameResultService result)
+            StageProviderService stages, TimerService timer, GameplayStatesContext states, GameResultService result, IAudioPlayer audioPlayer)
         {
             _view = view;
+            _audioPlayer = audioPlayer ?? throw new ArgumentNullException(nameof(audioPlayer));
             _building = building;
             _gold = wallet.GetCurrency(CurrencyTypes.Gold);
             _stages = stages;
@@ -49,7 +57,7 @@ namespace Assets._Project.Develop.Runtime.UI.Gameplay
                 _stages.CurrentStageNumber.Subscribe((_, value) => _view.ShowWave(value, _stages.StagesCount)),
                 _timer.CurrentTime.Subscribe((_, value) => _view.ShowRestTime(value)),
                 _resting.Subscribe((_, value) => _view.SetRestVisible(value)),
-                _result.Subscribe((_, value) => _view.ShowResult(value))
+                _result.Subscribe(OnResultChanged)
             };
         }
 
@@ -66,6 +74,25 @@ namespace Assets._Project.Develop.Runtime.UI.Gameplay
             }
 
             _subscriptions = null;
+        }
+
+        private void OnResultChanged(string oldValue, string newValue)
+        {
+            if (_resultSoundPlayed == false && (newValue == VictoryMessage || newValue == DefeatMessage))
+            {
+                _resultSoundPlayed = true;
+
+                try
+                {
+                    _audioPlayer.PlayResult(newValue == VictoryMessage);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                }
+            }
+
+            _view.ShowResult(newValue);
         }
 
         private void RenderHealth() => _view.ShowHealth(_building.CurrentHealth.Value, _building.MaxHealth.Value);

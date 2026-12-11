@@ -1,4 +1,5 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+﻿using Assets._Project.Develop.Runtime.Utilities.Audio;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI;
@@ -66,6 +67,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 container.RegisterAsSingle<IPauseService>(CreateGameplayPauseService);
                 container.RegisterAsSingle(c => CreateRestTimer(c, args.Level));
                 container.RegisterAsSingle(c => CreateMinePlacementService(c, args.Level));
+                container.RegisterAsSingle(CreateMinePlacedSound).NonLazy();
                 container.RegisterAsSingle(CreateGameResultService);
             }
         }
@@ -89,6 +91,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 container.Resolve<WalletService>(),
                 container.Resolve<EntitiesFactory>());
         }
+
+        private static MinePlacedSound CreateMinePlacedSound(DIContainer container)
+            => new MinePlacedSound(container.Resolve<MinePlacementService>(), container.Resolve<IAudioPlayer>());
 
         private static GameResultService CreateGameResultService(DIContainer container)
         {
@@ -191,7 +196,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             return new MonoEntitiesFactory(
                 c.Resolve<ResourcesAssetsLoader>(),
                 c.Resolve<EntitiesLifeContext>(),
-                c.Resolve<CollidersRegistryService>());
+                c.Resolve<CollidersRegistryService>(),
+                c.Resolve<IAudioPlayer>());
         }
 
         private static EntitiesLifeContext CreateEntitiesLifeContext(DIContainer c)

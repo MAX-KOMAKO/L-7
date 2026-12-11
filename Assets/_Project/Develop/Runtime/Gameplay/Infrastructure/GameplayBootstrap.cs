@@ -1,3 +1,4 @@
+using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
@@ -139,7 +140,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 _stages,
                 _container.Resolve<TimerService>(),
                 _gameplayStatesContext,
-                _result);
+                _result,
+                _container.Resolve<IAudioPlayer>());
 
             presenter.Initialize();
             _hudPresenter = presenter;

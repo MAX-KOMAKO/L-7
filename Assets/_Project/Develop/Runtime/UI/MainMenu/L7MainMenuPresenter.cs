@@ -27,6 +27,8 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         private IDisposable _goldSubscription;
         private IDisposable _winsSubscription;
         private IDisposable _defeatsSubscription;
+        private Coroutine _exitProcess;
+
         private bool _isStarting;
         private bool _isExiting;
         private bool _isPopupOpen;
@@ -62,6 +64,13 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         public void Dispose()
         {
             _isDisposed = true;
+
+            if (_exitProcess != null)
+            {
+                _coroutines.StopPerform(_exitProcess);
+                _exitProcess = null;
+            }
+
             _view.PlayRequested -= OnPlayRequested;
             _view.HowToPlayRequested -= OnHowToPlayRequested;
             _view.ExitRequested -= OnExitRequested;
@@ -114,13 +123,16 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
 
             _isExiting = true;
             UpdateButtons();
-            _coroutines.StartPerform(QuitAfterClick());
+            _exitProcess = _coroutines.StartPerform(QuitAfterClick());
         }
 
         private IEnumerator QuitAfterClick()
         {
             yield return new WaitForSecondsRealtime(ExitClickDelay);
-            Application.Quit();
+            _exitProcess = null;
+
+            if (_isDisposed == false)
+                Application.Quit();
         }
 
         private void OnPlayRequested()
