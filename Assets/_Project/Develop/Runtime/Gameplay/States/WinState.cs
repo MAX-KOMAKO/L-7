@@ -19,11 +19,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
         private readonly GameResultService _result;
         private readonly int _rewardGold;
+        private readonly int _rewardDiamond;
 
-        public WinState(IPauseService pause, GameResultService result, int rewardGold) : base(pause)
+        public WinState(IPauseService pause, GameResultService result, int rewardGold, int rewardDiamond) : base(pause)
         {
             _result = result;
             _rewardGold = rewardGold;
+            _rewardDiamond = rewardDiamond;
         }
 
         public WinState(
@@ -47,7 +49,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
             if (_result != null)
             {
-                _result.Complete(true, _rewardGold);
+                _result.Complete(true, _rewardGold, _rewardDiamond);
                 return;
             }
 

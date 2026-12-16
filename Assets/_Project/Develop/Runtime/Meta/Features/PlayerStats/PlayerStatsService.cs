@@ -1,6 +1,8 @@
 using Assets._Project.Develop.Runtime.Utilities.DataManagment;
 using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
+using System;
+using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Meta.Features.PlayerStats
 {
@@ -18,12 +20,21 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PlayerStats
         public IReadOnlyVariable<int> WinsCount => _winsCount;
         public IReadOnlyVariable<int> DefeatsCount => _defeatsCount;
 
-        public void AddWin() => _winsCount.Value++;
+        public void AddWin() => _winsCount.SetValueSafely(checked(_winsCount.Value + 1), Debug.LogException);
 
-        public void AddDefeat() => _defeatsCount.Value++;
+        public void AddDefeat() => _defeatsCount.SetValueSafely(checked(_defeatsCount.Value + 1), Debug.LogException);
 
         public void ReadFrom(PlayerData data)
         {
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
+
+            if (data.WinsCount < 0)
+                throw new ArgumentOutOfRangeException(nameof(data), $"Negative saved wins count: {data.WinsCount}.");
+
+            if (data.DefeatsCount < 0)
+                throw new ArgumentOutOfRangeException(nameof(data), $"Negative saved defeats count: {data.DefeatsCount}.");
+
             _winsCount.Value = data.WinsCount;
             _defeatsCount.Value = data.DefeatsCount;
         }

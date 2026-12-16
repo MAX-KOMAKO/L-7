@@ -3,7 +3,6 @@ using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
-using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 {
@@ -32,11 +31,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
             {
                 _inAttackProcess.Value = true;
                 _startAttackEvent.Invoke();
-                Debug.Log("Старт атаки");
-            }
-            else
-            {
-                Debug.Log("Не могу атаковать!");
             }
         }
 

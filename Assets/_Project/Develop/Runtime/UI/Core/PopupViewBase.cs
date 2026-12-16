@@ -33,7 +33,6 @@ namespace Assets._Project.Develop.Runtime.UI.Core
 
             OnPreShow();
 
-            //тут потом появятся анимации
             _mainGroup.alpha = 1;
 
             Sequence animation = PopupAnimationsCreator

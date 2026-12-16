@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 232954aaddf8470498946a9c0e4fe872, type: 3}
+  m_Name: L11CampaignLevelsListConfig
+  m_EditorClassIdentifier: 
+  _levels:
+  - {fileID: 11400000, guid: 1dd1b7f02610048f7a974488f251198d, type: 2}
+  - {fileID: 11400000, guid: c489fffcde79f4293a9f4c5426213a14, type: 2}
+  - {fileID: 11400000, guid: 9573d25b6f1e840ab9eff91beb12d5c2, type: 2}
+  - {fileID: 11400000, guid: f1552de2b7bb94a73bc0a8842a8d0f55, type: 2}
+  - {fileID: 11400000, guid: d9045d88d86094d2ba162037b1d32e6a, type: 2}
+  - {fileID: 11400000, guid: 44132bb071da641e7b0968a762141566, type: 2}

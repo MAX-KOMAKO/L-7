@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
 using System;
 
@@ -20,6 +20,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             level.ValidateForWaves();
             Level = level;
+            LevelNumber = level.CampaignLevelNumber;
         }
 
         public int LevelNumber { get; }

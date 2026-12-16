@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Utilities.Audio;
+using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Mono;
@@ -9,8 +9,12 @@ using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MainHero;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Placement;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Entities;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Puddles;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Mines;
 using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
+using Assets._Project.Develop.Runtime.Meta.Features.LevelsProgression;
 using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
@@ -22,7 +26,11 @@ using Assets._Project.Develop.Runtime.Gameplay.States;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.AssetsManagment;
 using Assets._Project.Develop.Runtime.Utilities.ConfigsManagment;
+using Assets._Project.Develop.Runtime.Utilities.Conditions;
+using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
 using UnityEngine;
+using System;
+using Assets._Project.Develop.Runtime.UI.Gameplay;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 {
@@ -31,6 +39,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
         public static void Process(DIContainer container, GameplayInputArgs args)
         {
             container.RegisterAsSingle(CreateEntitiesFactory);
+            container.RegisterAsSingle(registrationContainer => registrationContainer.Resolve<PermanentUpgradesService>().CreateRunSnapshot());
 
             container.RegisterAsSingle(CreateEntitiesLifeContext);
 
@@ -45,13 +54,14 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             container.RegisterAsSingle(CreateEnemiesFactory);
 
             container.RegisterAsSingle(CreateStagesFactory);
-            container.RegisterAsSingle(c => CreateStageProviderService(c, args));
+            container.RegisterAsSingle(registrationContainer => CreateStageProviderService(registrationContainer, args));
 
             container.RegisterAsSingle(CreatePreperationTriggerService);
 
             container.RegisterAsSingle(CreateGameplayStatesFactory);
 
-            container.RegisterAsSingle(c => CreateGameplayStatesContext(c, args));
+            var resting = new ReactiveVariable<bool>();
+            container.RegisterAsSingle(registrationContainer => CreateGameplayStatesContext(registrationContainer, args, resting));
 
             container.RegisterAsSingle(CreateMainHeroHolderService).NonLazy();
             container.RegisterAsSingle(CreateBuildingHolderService).NonLazy();
@@ -65,60 +75,84 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             {
                 container.RegisterAsSingle(_ => args.Level);
                 container.RegisterAsSingle<IPauseService>(CreateGameplayPauseService);
-                container.RegisterAsSingle(c => CreateRestTimer(c, args.Level));
-                container.RegisterAsSingle(c => CreateMinePlacementService(c, args.Level));
-                container.RegisterAsSingle(CreateMinePlacedSound).NonLazy();
-                container.RegisterAsSingle(CreateGameResultService);
+                container.RegisterAsSingle(registrationContainer => CreateRestTimer(registrationContainer, args.Level));
+                container.RegisterAsSingle(registrationContainer => CreatePlacementService(registrationContainer, args.Level, resting));
+                container.RegisterAsSingle(CreatePlacementSound).NonLazy();
+                container.RegisterAsSingle(registrationContainer => CreateGameResultService(registrationContainer, args));
+                container.RegisterAsSingle(registrationContainer => new GameplayPresentersFactory(registrationContainer));
             }
         }
 
         private static GameplayPauseService CreateGameplayPauseService(DIContainer container)
         {
-            return new GameplayPauseService(
-                container.Resolve<EntitiesLifeContext>(),
-                container.Resolve<IInputService>());
+            return new GameplayPauseService(container.Resolve<IInputService>());
         }
 
         private static TimerService CreateRestTimer(DIContainer container, LevelConfig level)
             => container.Resolve<TimerServiceFactory>().Create(level.RestDuration);
 
-        private static MinePlacementService CreateMinePlacementService(DIContainer container, LevelConfig level)
+        private static PlacementService CreatePlacementService(DIContainer container, LevelConfig level, IReadOnlyVariable<bool> resting)
         {
-            return new MinePlacementService(
+            EntitiesFactory entitiesFactory = container.Resolve<EntitiesFactory>();
+            ConfigsProviderService configsProvider = container.Resolve<ConfigsProviderService>();
+            IPauseService pauseService = container.Resolve<IPauseService>();
+            IPlacementStrategy[] strategies =
+            {
+                new MinePlacementStrategy(entitiesFactory, configsProvider.GetConfig<MineConfig>()),
+                new PuddlePlacementStrategy(entitiesFactory, configsProvider.GetConfig<PuddleConfig>()),
+                new TurretPlacementStrategy(entitiesFactory, configsProvider.GetConfig<TurretConfig>())
+            };
+            ICondition canPlace = new FuncCondition(() => resting.Value && pauseService.IsPaused == false);
+
+            return new PlacementService(
                 level,
                 container.Resolve<BuildingHolderService>(),
-                container.Resolve<ConfigsProviderService>().GetConfig<MineConfig>(),
+                strategies,
+                PlacementType.Mine,
                 container.Resolve<WalletService>(),
-                container.Resolve<EntitiesFactory>());
+                container.Resolve<EntitiesLifeContext>(),
+                canPlace);
         }
 
-        private static MinePlacedSound CreateMinePlacedSound(DIContainer container)
-            => new MinePlacedSound(container.Resolve<MinePlacementService>(), container.Resolve<IAudioPlayer>());
+        private static PlacementSound CreatePlacementSound(DIContainer container)
+            => new PlacementSound(container.Resolve<PlacementService>(), container.Resolve<IAudioPlayer>());
 
-        private static GameResultService CreateGameResultService(DIContainer container)
+        private static GameResultService CreateGameResultService(DIContainer container, GameplayInputArgs args)
         {
+            LevelsListConfig campaign = container.Resolve<ResourcesAssetsLoader>()
+                .Load<LevelsListConfig>(LevelsListConfig.CampaignCatalogPath);
+
+            if (campaign == null)
+                throw new InvalidOperationException("Missing L11 campaign catalog.");
+
             return new GameResultService(
                 container.Resolve<PlayerStatsService>(),
                 container.Resolve<WalletService>(),
                 container.Resolve<PlayerDataProvider>(),
                 container.Resolve<SceneSwitcherService>(),
-                container.Resolve<ICoroutinesPerformer>());
+                container.Resolve<ICoroutinesPerformer>(),
+                container.Resolve<PermanentUpgradesService>(),
+                container.Resolve<RunBonusesSnapshot>(),
+                container.Resolve<LevelsProgressionService>(),
+                container.Resolve<StageProviderService>(),
+                args,
+                campaign,
+                container.Resolve<IPauseService>());
         }
 
-        private static GameplayStatesContext CreateGameplayStatesContext(DIContainer c, GameplayInputArgs args)
+        private static GameplayStatesContext CreateGameplayStatesContext(DIContainer container, GameplayInputArgs args, ReactiveVariable<bool> resting)
         {
-            var resting = new ReactiveVariable<bool>();
-            return new GameplayStatesContext(c.Resolve<GameplayStatesFactory>().CreateGameplayStateMachine(args, resting), resting);
+            return new GameplayStatesContext(container.Resolve<GameplayStatesFactory>().CreateGameplayStateMachine(args, resting), resting);
         }
 
-        private static GameplayStatesFactory CreateGameplayStatesFactory(DIContainer c)
+        private static GameplayStatesFactory CreateGameplayStatesFactory(DIContainer container)
         {
-            return new GameplayStatesFactory(c);
+            return new GameplayStatesFactory(container);
         }
 
-        private static MainHeroHolderService CreateMainHeroHolderService(DIContainer c)
+        private static MainHeroHolderService CreateMainHeroHolderService(DIContainer container)
         {
-            return new MainHeroHolderService(c.Resolve<EntitiesLifeContext>());
+            return new MainHeroHolderService(container.Resolve<EntitiesLifeContext>());
         }
 
         private static BuildingHolderService CreateBuildingHolderService(DIContainer container)
@@ -132,54 +166,57 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 container.Resolve<EntitiesFactory>(),
                 container.Resolve<EntitiesLifeContext>(),
                 container.Resolve<BuildingHolderService>(),
-                container.Resolve<ConfigsProviderService>());
+                container.Resolve<ConfigsProviderService>(),
+                container.Resolve<RunBonusesSnapshot>());
         }
 
-        private static PreperationTriggerService CreatePreperationTriggerService(DIContainer c)
+        private static PreperationTriggerService CreatePreperationTriggerService(DIContainer container)
         {
             return new PreperationTriggerService(
-                c.Resolve<EntitiesFactory>(),
-                c.Resolve<EntitiesLifeContext>());
+                container.Resolve<EntitiesFactory>(),
+                container.Resolve<EntitiesLifeContext>());
         }
 
-        private static StageProviderService CreateStageProviderService(DIContainer c, GameplayInputArgs args)
+        private static StageProviderService CreateStageProviderService(DIContainer container, GameplayInputArgs args)
         {
             return new StageProviderService(
-                args.Level ?? c.Resolve<ConfigsProviderService>().GetConfig<LevelsListConfig>().GetBy(args.LevelNumber),
-                c.Resolve<StagesFactory>());
+                args.Level ?? container.Resolve<ConfigsProviderService>()
+                    .GetConfig<LevelsListConfig>()
+                    .GetBy(args.LevelNumber),
+                container.Resolve<StagesFactory>());
         }
 
-        private static StagesFactory CreateStagesFactory(DIContainer c)
+        private static StagesFactory CreateStagesFactory(DIContainer container)
         {
-            return new StagesFactory(c);
+            return new StagesFactory(container);
         }
 
-        private static EnemiesFactory CreateEnemiesFactory(DIContainer c)
+        private static EnemiesFactory CreateEnemiesFactory(DIContainer container)
         {
-            return new EnemiesFactory(c);
+            return new EnemiesFactory(container);
         }
 
-        private static MainHeroFactory CreateMainHeroFactory(DIContainer c)
+        private static MainHeroFactory CreateMainHeroFactory(DIContainer container)
         {
-            return new MainHeroFactory(c);
+            return new MainHeroFactory(container);
         }
 
-        private static DesktopInput CreateDesktopInput(DIContainer c)
+        private static DesktopInput CreateDesktopInput(DIContainer container)
         {
             return new DesktopInput(Camera.main);
         }
 
-        private static AIBrainsContext CreateAIBrainsContext(DIContainer c)
+        private static AIBrainsContext CreateAIBrainsContext(DIContainer container)
         {
             return new AIBrainsContext();
         }
 
-        private static BrainsFactory CreateBrainsFactory(DIContainer c)
+        private static BrainsFactory CreateBrainsFactory(DIContainer container)
         {
-            return new BrainsFactory(c);
+            return new BrainsFactory(container);
         }
 
-        private static CollidersRegistryService CreateCollidersRegistryService(DIContainer c)
+        private static CollidersRegistryService CreateCollidersRegistryService(DIContainer container)
         {
             return new CollidersRegistryService();
         }
@@ -191,23 +228,23 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 container.Resolve<EntitiesLifeContext>());
         }
 
-        private static MonoEntitiesFactory CreateMonoEntitiesFactory(DIContainer c)
+        private static MonoEntitiesFactory CreateMonoEntitiesFactory(DIContainer container)
         {
             return new MonoEntitiesFactory(
-                c.Resolve<ResourcesAssetsLoader>(),
-                c.Resolve<EntitiesLifeContext>(),
-                c.Resolve<CollidersRegistryService>(),
-                c.Resolve<IAudioPlayer>());
+                container.Resolve<ResourcesAssetsLoader>(),
+                container.Resolve<EntitiesLifeContext>(),
+                container.Resolve<CollidersRegistryService>(),
+                container.Resolve<IAudioPlayer>());
         }
 
-        private static EntitiesLifeContext CreateEntitiesLifeContext(DIContainer c)
+        private static EntitiesLifeContext CreateEntitiesLifeContext(DIContainer container)
         {
             return new EntitiesLifeContext();
         }
 
-        private static EntitiesFactory CreateEntitiesFactory(DIContainer c)
+        private static EntitiesFactory CreateEntitiesFactory(DIContainer container)
         {
-            return new EntitiesFactory(c);
+            return new EntitiesFactory(container);
         }
     }
 }

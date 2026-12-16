@@ -26,10 +26,15 @@ namespace Assets._Project.Develop.Runtime.Utilities.ConfigsManagment
 
         public T GetConfig<T>() where T : class
         {
-            if (_configs.ContainsKey(typeof(T)) == false)
+            if (_configs.TryGetValue(typeof(T), out object config) == false)
                 throw new InvalidOperationException($"Not found config by {typeof(T)}");
 
-            return (T)_configs[typeof(T)];
+            T typedConfig = config as T;
+
+            if (typedConfig == null || (config is UnityEngine.Object unityObject && unityObject == null))
+                throw new InvalidOperationException($"Missing or incorrect config by {typeof(T)}");
+
+            return typedConfig;
         }
     }
 }

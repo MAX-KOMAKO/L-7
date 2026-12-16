@@ -1,8 +1,11 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
+using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI.States;
-using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Shooter;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Attack;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Turrets;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
@@ -16,7 +19,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
 {
     public class BrainsFactory
     {
-        private readonly DIContainer _container;
+        private const float RandomDirectionInterval = 0.5f;
+        private const float RandomMovementDuration = 2f;
+        private const float RandomIdleDuration = 3f;
+        private const float AttackAngleThreshold = 3f;
+
         private readonly TimerServiceFactory _timerServiceFactory;
         private readonly AIBrainsContext _brainsContext;
         private readonly IInputService _inputService;
@@ -24,11 +31,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
 
         public BrainsFactory(DIContainer container)
         {
-            _container = container;
-            _timerServiceFactory = _container.Resolve<TimerServiceFactory>();
-            _brainsContext = _container.Resolve<AIBrainsContext>();
-            _inputService = _container.Resolve<IInputService>();
-            _entitiesLifeContext = _container.Resolve<EntitiesLifeContext>();
+            _timerServiceFactory = container.Resolve<TimerServiceFactory>();
+            _brainsContext = container.Resolve<AIBrainsContext>();
+            _inputService = container.Resolve<IInputService>();
+            _entitiesLifeContext = container.Resolve<EntitiesLifeContext>();
         }
 
         public StateMachineBrain CreateMainHeroBrain(Entity entity, ITargetSelector targetSelector)
@@ -84,7 +90,40 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
                 throw new ArgumentException("Kamikaze must be initialized and registered before its brain is enabled.", nameof(entity));
             }
 
-            KamikazeBrain brain = new KamikazeBrain(entity, _container.Resolve<BuildingHolderService>(), _entitiesLifeContext);
+            ITargetSelector targetSelector = new NearestDamageableTargetSelector(
+                entity, _entitiesLifeContext, EnemyAttackTarget.IsAllowedType);
+            KamikazeBrain brain = new KamikazeBrain(entity, targetSelector, _entitiesLifeContext);
+            _brainsContext.SetFor(entity, brain);
+            return brain;
+        }
+
+        public IBrain CreateShooterBrain(Entity entity)
+        {
+            if (EntitiesHelper.IsRegistered(entity, _entitiesLifeContext) == false)
+                throw new ArgumentException("Shooter must be initialized and registered before its brain is enabled.", nameof(entity));
+
+            ITargetSelector targetSelector = new NearestDamageableTargetSelector(
+                entity, _entitiesLifeContext, EnemyAttackTarget.IsAllowedType);
+            ShooterBrain brain = new ShooterBrain(entity, targetSelector, _entitiesLifeContext);
+            _brainsContext.SetFor(entity, brain);
+            return brain;
+        }
+
+        public IBrain CreateTurretBrain(Entity entity, Func<Entity, bool> targetFilter)
+        {
+            if (EntitiesHelper.IsRegistered(entity, _entitiesLifeContext) == false || entity.HasComponent<IsTurret>() == false)
+                throw new ArgumentException("Turret must be initialized and registered before its brain is enabled.", nameof(entity));
+
+            if (targetFilter == null)
+                throw new ArgumentNullException(nameof(targetFilter));
+
+            IReadOnlyVariable<float> attackDistance = entity.AttackDistance;
+            ITargetSelector targetSelector = new NearestDamageableTargetSelector(entity, _entitiesLifeContext,
+                target => targetFilter.Invoke(target)
+                    && EntitiesHelper.TryGetHorizontalOffset(entity, target, out Vector3 offset)
+                    && offset != Vector3.zero && offset.sqrMagnitude <= attackDistance.Value * attackDistance.Value);
+
+            TurretBrain brain = new TurretBrain(entity, targetSelector, _entitiesLifeContext);
             _brainsContext.SetFor(entity, brain);
             return brain;
         }
@@ -93,15 +132,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
         {
             List<IDisposable> disposables = new List<IDisposable>();
 
-            RandomMovementState randomMovementState = new RandomMovementState(entity, 0.5f);
+            RandomMovementState randomMovementState = new RandomMovementState(entity, RandomDirectionInterval);
 
             EmptyState emptyState = new EmptyState();
 
-            TimerService movementTimer = _timerServiceFactory.Create(2f);
+            TimerService movementTimer = _timerServiceFactory.Create(RandomMovementDuration);
             disposables.Add(movementTimer);
             disposables.Add(randomMovementState.Entered.Subscribe(movementTimer.Restart));
 
-            TimerService idleTimer = _timerServiceFactory.Create(3f);
+            TimerService idleTimer = _timerServiceFactory.Create(RandomIdleDuration);
             disposables.Add(idleTimer);
             disposables.Add(emptyState.Entered.Subscribe(idleTimer.Restart));
 
@@ -139,7 +178,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI
                         return false;
 
                     float angleToTarget = Quaternion.Angle(transform.rotation, Quaternion.LookRotation(target.Transform.position - transform.position));
-                    return angleToTarget < 3f;
+                    return angleToTarget < AttackAngleThreshold;
                 }));
 
             ReactiveVariable<bool> inAttackProcess = entity.InAttackProcess;

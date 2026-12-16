@@ -1,58 +1,41 @@
-using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.States
 {
-    public class GameplayPauseService : IPauseService
+    public class GameplayPauseService : IPauseService, IDisposable
     {
-        private readonly EntitiesLifeContext _life;
         private readonly IInputService _input;
-        private readonly List<Rigidbody> _frozenBodies = new();
+        private float _previousTimeScale;
+        private bool _previousInputEnabled;
 
-        public GameplayPauseService(EntitiesLifeContext life, IInputService input)
-        {
-            _life = life;
-            _input = input;
-        }
+        public GameplayPauseService(IInputService input) => _input = input;
 
         public bool IsPaused { get; private set; }
 
         public void Pause()
         {
             if (IsPaused)
-            {
                 return;
-            }
 
+            _previousTimeScale = Time.timeScale;
+            _previousInputEnabled = _input.IsEnabled;
             IsPaused = true;
             _input.IsEnabled = false;
-
-            foreach (Entity entity in _life.Entities)
-            {
-                if (entity.TryGetRigidbody(out Rigidbody body) && body != null && body.isKinematic == false)
-                {
-                    body.velocity = Vector3.zero;
-                    body.angularVelocity = Vector3.zero;
-                    body.isKinematic = true;
-                    _frozenBodies.Add(body);
-                }
-            }
+            Time.timeScale = 0;
         }
 
         public void Unpause()
         {
-            foreach (Rigidbody body in _frozenBodies)
-            {
-                if (body != null)
-                {
-                    body.isKinematic = false;
-                }
-            }
+            if (IsPaused == false)
+                return;
 
-            _frozenBodies.Clear();
+            Time.timeScale = _previousTimeScale;
+            _input.IsEnabled = _previousInputEnabled;
             IsPaused = false;
         }
+
+        public void Dispose() => Unpause();
     }
 }

@@ -1,19 +1,15 @@
 ﻿using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
-using System;
-using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 {
-    public class EndAttackSystem : IInitializableSystem, IDisposableSystem
+    public class EndAttackSystem : IInitializableSystem, IUpdatableSystem
     {
         private ReactiveEvent _endAttackEvent;
         private ReactiveVariable<bool> _inAttackProcess;
-        private ReactiveVariable<float> _attackProcessInitialTime;
-        private ReactiveVariable<float> _attackProcessCurrentTime;
-
-        private IDisposable _timerDisposable;
+        private IReadOnlyVariable<float> _attackProcessInitialTime;
+        private IReadOnlyVariable<float> _attackProcessCurrentTime;
 
         public void OnInit(Entity entity)
         {
@@ -21,25 +17,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
             _inAttackProcess = entity.InAttackProcess;
             _attackProcessInitialTime = entity.AttackProcessInitialTime;
             _attackProcessCurrentTime = entity.AttackProcessCurrentTime;
-
-            _timerDisposable = _attackProcessCurrentTime.Subscribe(OnTimerChanged);
         }
 
-        private void OnTimerChanged(float arg1, float currentTime)
+        public void OnUpdate(float deltaTime)
         {
-            if (TimeIsDone(currentTime))
-            {
-                Debug.Log("Конец атаки");
-                _inAttackProcess.Value = false;
-                _endAttackEvent.Invoke();
-            }
-        }
+            if (_inAttackProcess.Value == false || _attackProcessCurrentTime.Value < _attackProcessInitialTime.Value)
+                return;
 
-        public void OnDispose()
-        {
-            _timerDisposable.Dispose();
+            _inAttackProcess.Value = false;
+            _endAttackEvent.Invoke();
         }
-
-        private bool TimeIsDone(float currentTime) => currentTime >= _attackProcessInitialTime.Value;
     }
 }

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc089a397cb33449ca8661bdac27bd06, type: 3}
+  m_Name: PermanentUpgradesConfig
+  m_EditorClassIdentifier: 
+  _prices: 050000000a00000014000000
+  _healChargePrice: 2
+  _firstEnemiesChargePrice: 3
+  _clickDamageChargePrice: 4
+  _healPercents:
+  - 0
+  - 10
+  - 20
+  - 30
+  _enemyDamagePercents:
+  - 0
+  - 25
+  - 50
+  - 75
+  _clickDamagePercents:
+  - 0
+  - 25
+  - 50
+  - 100
+  <FirstEnemiesCount>k__BackingField: 3

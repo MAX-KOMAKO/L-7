@@ -7,6 +7,9 @@ namespace Assets._Project.Develop.Runtime.UI.Core
 {
     public class PopupAnimationsCreator
     {
+        private const float AnticlickerFadeDuration = 0.2f;
+        private const float BodyExpandDuration = 0.5f;
+
         public static Sequence CreateShowAnimation(
             CanvasGroup body,
             Image anticlicker,
@@ -21,10 +24,10 @@ namespace Assets._Project.Develop.Runtime.UI.Core
                 case PopupAnimationTypes.Expand:
                     return DOTween.Sequence()
                         .Append(anticlicker
-                            .DOFade(anticlickerMaxAlpha, 0.2f)
+                            .DOFade(anticlickerMaxAlpha, AnticlickerFadeDuration)
                             .From(0))
                         .Join(body.transform
-                            .DOScale(1, 0.5f)
+                            .DOScale(1, BodyExpandDuration)
                             .From(0)
                             .SetEase(Ease.OutBack));
 

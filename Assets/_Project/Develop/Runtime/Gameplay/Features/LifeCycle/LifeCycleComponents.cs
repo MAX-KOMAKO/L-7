@@ -21,6 +21,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
         public ReactiveVariable<bool> Value;
     }
 
+    public class IsWaveScoped : IEntityComponent
+    {
+    }
+
     public class MustDie : IEntityComponent
     {
         public ICompositeCondition Value;

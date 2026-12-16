@@ -23,7 +23,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Sensors
         {
             for (int i = 0; i < _contacts.Count; i++)
             {
-                if (MatchWithDeathLayer(_contacts.Items[i]))
+                if (IsDeathLayer(_contacts.Items[i]))
                 {
                     _isTouchDeathMask.Value = true;
                     return;
@@ -33,7 +33,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Sensors
             _isTouchDeathMask.Value = false;
         }
 
-        private bool MatchWithDeathLayer(Collider collider)
+        private bool IsDeathLayer(Collider collider)
         {
             return ((1 << collider.gameObject.layer) & _deathMask) != 0;
         }

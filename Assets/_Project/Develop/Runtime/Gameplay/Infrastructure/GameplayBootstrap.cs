@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Audio;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
@@ -8,10 +7,9 @@ using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
 using Assets._Project.Develop.Runtime.Gameplay.States;
 using Assets._Project.Develop.Runtime.Infrastructure;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
-using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
+using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
 using Assets._Project.Develop.Runtime.UI.Core;
 using Assets._Project.Develop.Runtime.UI.Gameplay;
-using Assets._Project.Develop.Runtime.Utilities.Timer;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
 using System;
@@ -54,6 +52,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
         {
             _entitiesLifeContext = _container.Resolve<EntitiesLifeContext>();
             _brainsContext = _container.Resolve<AIBrainsContext>();
+            if (_inputArgs.Level != null)
+                _container.Resolve<RunBonusesSnapshot>();
+
             _gameplayStatesContext = _container.Resolve<GameplayStatesContext>();
 
             if (_inputArgs.Level != null)
@@ -109,43 +110,69 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             _isShutdown = true;
             _isRunning = false;
-            _hudPresenter?.Dispose();
-            _gameplayStatesContext?.Stop();
-
-            if (_pause == null)
+            try
             {
-                return;
+                _hudPresenter?.Dispose();
+                _gameplayStatesContext?.Stop();
+
+                if (_pause == null)
+                    return;
+
+                _input.IsEnabled = false;
+                _stages.DisposeCurrent();
+
+                foreach (Entity entity in _entitiesLifeContext.Entities)
+                    _entitiesLifeContext.Release(entity);
+
+                _entitiesLifeContext.ProcessReleaseRequests();
             }
-
-            _input.IsEnabled = false;
-            _stages.DisposeCurrent();
-
-            foreach (Entity entity in _entitiesLifeContext.Entities)
+            finally
             {
-                _entitiesLifeContext.Release(entity);
+                _pause?.Unpause();
+                if (_input != null)
+                    _input.IsEnabled = false;
             }
-
-            _entitiesLifeContext.ProcessReleaseRequests();
         }
 
         private void InitializeHud(Entity building)
         {
-            L7GameplayHudView view = _container.Resolve<ViewsFactory>()
-                .Create<L7GameplayHudView>(ViewIDs.L7GameplayHud, _hudLayer);
+            ViewsFactory viewsFactory = _container.Resolve<ViewsFactory>();
+            L7GameplayHudView view = viewsFactory.Create<L7GameplayHudView>(ViewIDs.L7GameplayHud, _hudLayer);
+            L7GameplayHudPresenter presenter = null;
 
-            L7GameplayHudPresenter presenter = new L7GameplayHudPresenter(
-                view,
-                building,
-                _container.Resolve<WalletService>(),
-                _stages,
-                _container.Resolve<TimerService>(),
-                _gameplayStatesContext,
-                _result,
-                _container.Resolve<IAudioPlayer>());
+            try
+            {
+                presenter = _container.Resolve<GameplayPresentersFactory>()
+                    .CreateHudPresenter(view, building, _inputArgs.Level.CampaignLevelNumber);
+                presenter.Initialize();
+                _hudPresenter = presenter;
+            }
+            catch
+            {
+                try
+                {
+                    presenter?.Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    Debug.LogException(cleanupException);
+                }
 
-            presenter.Initialize();
-            _hudPresenter = presenter;
+                try
+                {
+                    view.gameObject.SetActive(false);
+                    viewsFactory.Release(view);
+                }
+                catch (Exception cleanupException)
+                {
+                    Debug.LogException(cleanupException);
+                }
+
+                throw;
+            }
         }
+
+        private void OnDestroy() => _pause?.Unpause();
 
         private void Update()
         {
@@ -165,6 +192,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 _brainsContext.Update(Time.deltaTime);
                 _entitiesLifeContext.Update(Time.deltaTime);
                 _gameplayStatesContext.Update(Time.deltaTime);
+                _entitiesLifeContext.ProcessReleaseRequests();
 
                 if (_pause == null && Input.GetKeyDown(KeyCode.F))
                 {
@@ -183,9 +211,21 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             _isRunning = false;
             _pause.Pause();
             Debug.LogException(exception);
-            _gameplayStatesContext.Stop();
-            _pause.Pause();
-            _result.Abort();
+            try
+            {
+                _gameplayStatesContext.Stop();
+            }
+            catch (Exception stopException)
+            {
+                Debug.LogException(stopException);
+            }
+            finally
+            {
+                StageProcessState.CleanupWaveScoped(_entitiesLifeContext);
+                _entitiesLifeContext.ProcessReleaseRequests();
+                _pause.Pause();
+                _result.Abort();
+            }
         }
     }
 }

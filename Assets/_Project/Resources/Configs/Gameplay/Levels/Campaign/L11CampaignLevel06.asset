@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eaf17de99e7d514487268282133fb94, type: 3}
+  m_Name: L11CampaignLevel06
+  m_EditorClassIdentifier: 
+  _stageConfigs:
+  - {fileID: 11400000, guid: e2d2c8abf19d84e1b975f0518e903fbd, type: 2}
+  - {fileID: 11400000, guid: ad7b8d6bd7fcc4715a724051cb82aad4, type: 2}
+  - {fileID: 11400000, guid: be2c6e8645af64cdbbaf8287c2bc989d, type: 2}
+  _spawnBatchSize: 4
+  <CampaignLevelNumber>k__BackingField: 6
+  <BuildingMaxHealth>k__BackingField: 120
+  <RewardGold>k__BackingField: 40
+  <RewardDiamond>k__BackingField: 10
+  <RestDuration>k__BackingField: 8
+  <FieldHalfExtents>k__BackingField: {x: 8, y: 8}
+  <BuildingExclusionRadius>k__BackingField: 1.5

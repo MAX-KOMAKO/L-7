@@ -1,11 +1,14 @@
+using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
 using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
 using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
 using Assets._Project.Develop.Runtime.UI.Core;
+using Assets._Project.Develop.Runtime.UI.LevelSelect;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
+using Assets._Project.Develop.Runtime.Meta.Features.Purchases;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -15,55 +18,87 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
     public class L7MainMenuPresenter : IPresenter
     {
         private const float ExitClickDelay = 0.16f;
+        private const float LevelClickDelay = 0.22f;
 
         private readonly L7MainMenuView _view;
-        private readonly LevelsListConfig _catalog;
+        private readonly LocalizationService _localization;
+        private readonly LevelSelectPresenter _levelSelect;
         private readonly IReadOnlyVariable<int> _gold;
+        private readonly IReadOnlyVariable<int> _diamonds;
+        private readonly PurchaseSaveCoordinator _purchaseCoordinator;
         private readonly PlayerStatsService _stats;
         private readonly SceneSwitcherService _sceneSwitcher;
         private readonly ICoroutinesPerformer _coroutines;
         private readonly MainMenuPopupService _popupService;
 
         private IDisposable _goldSubscription;
+        private IDisposable _diamondsSubscription;
+        private IDisposable _purchaseSubscription;
         private IDisposable _winsSubscription;
         private IDisposable _defeatsSubscription;
         private Coroutine _exitProcess;
+        private Coroutine _levelStartProcess;
 
         private bool _isStarting;
         private bool _isExiting;
         private bool _isPopupOpen;
+        private bool _isLevelSelectOpen;
         private bool _isDisposed;
+        private bool _exitConfirmed;
 
-        public L7MainMenuPresenter(L7MainMenuView view, LevelsListConfig catalog, WalletService wallet,
+        public L7MainMenuPresenter(L7MainMenuView view, LevelSelectPresenter levelSelect, WalletService wallet,
             PlayerStatsService stats, SceneSwitcherService sceneSwitcher, ICoroutinesPerformer coroutines,
-            MainMenuPopupService popupService)
+            MainMenuPopupService popupService, PurchaseSaveCoordinator purchaseCoordinator, LocalizationService localization)
         {
             _view = view;
-            _catalog = catalog;
+            _localization = localization;
+            _levelSelect = levelSelect;
             _gold = wallet.GetCurrency(CurrencyTypes.Gold);
+            _diamonds = wallet.GetCurrency(CurrencyTypes.Diamond);
+            _purchaseCoordinator = purchaseCoordinator;
             _stats = stats;
             _sceneSwitcher = sceneSwitcher;
             _coroutines = coroutines;
             _popupService = popupService;
         }
 
+        private string SavingMessage => _localization.Text("Сохранение…", "Saving…");
+        private string PurchasingMessage => _localization.Text("Выполняется покупка…", "Purchase in progress…");
+        private string ExitConfirmationMessage => _localization.Text("Изменения не сохранены. Нажмите «Выход» ещё раз или повторите сохранение в магазине.", "Changes not saved. Press Exit again or retry saving in a shop.");
+        private string SaveFailedMessage => _localization.Text("Не удалось сохранить. Откройте любой магазин, чтобы повторить сохранение.", "Save failed. Open either shop to retry.");
+
         public void Initialize()
         {
-            _view.ShowGold(_gold.Value);
-            _view.ShowWins(_stats.WinsCount.Value);
-            _view.ShowDefeats(_stats.DefeatsCount.Value);
-            UpdateButtons();
+            _view.ValidateUpgradeReferences();
+            _levelSelect.Initialize();
+            _levelSelect.BackRequested += OnLevelSelectBack;
+            _levelSelect.LevelSelected += OnLevelSelected;
+            _view.SetExitOverlayVisible(false);
+            _diamondsSubscription = _diamonds.Subscribe((_, value) => _view.ShowDiamonds(value));
+            _purchaseSubscription = _purchaseCoordinator.Changed.Subscribe(OnPurchaseChanged);
             _goldSubscription = _gold.Subscribe((_, value) => _view.ShowGold(value));
             _winsSubscription = _stats.WinsCount.Subscribe((_, value) => _view.ShowWins(value));
             _defeatsSubscription = _stats.DefeatsCount.Subscribe((_, value) => _view.ShowDefeats(value));
             _view.PlayRequested += OnPlayRequested;
             _view.HowToPlayRequested += OnHowToPlayRequested;
             _view.ExitRequested += OnExitRequested;
+            _view.UpgradesRequested += OnUpgradesRequested;
+            _view.DiamondShopRequested += OnDiamondShopRequested;
+            _view.SettingsRequested += OnSettingsRequested;
+            _localization.Changed += OnLanguageChanged;
+            _view.ShowDiamonds(_diamonds.Value);
+            _view.ShowGold(_gold.Value);
+            _view.ShowWins(_stats.WinsCount.Value);
+            _view.ShowDefeats(_stats.DefeatsCount.Value);
+            UpdateButtons();
         }
 
         public void Dispose()
         {
             _isDisposed = true;
+            _levelSelect.BackRequested -= OnLevelSelectBack;
+            _levelSelect.LevelSelected -= OnLevelSelected;
+            _levelSelect.Dispose();
 
             if (_exitProcess != null)
             {
@@ -71,19 +106,78 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 _exitProcess = null;
             }
 
+            if (_levelStartProcess != null)
+            {
+                _coroutines.StopPerform(_levelStartProcess);
+                _levelStartProcess = null;
+            }
+
             _view.PlayRequested -= OnPlayRequested;
             _view.HowToPlayRequested -= OnHowToPlayRequested;
             _view.ExitRequested -= OnExitRequested;
+            _view.UpgradesRequested -= OnUpgradesRequested;
+            _view.DiamondShopRequested -= OnDiamondShopRequested;
+            _view.SettingsRequested -= OnSettingsRequested;
+            _localization.Changed -= OnLanguageChanged;
+            _diamondsSubscription?.Dispose();
+            _purchaseSubscription?.Dispose();
             _goldSubscription?.Dispose();
             _winsSubscription?.Dispose();
             _defeatsSubscription?.Dispose();
         }
 
-        private void OnHowToPlayRequested()
+        private void OnPurchaseChanged()
         {
-            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
+            _exitConfirmed = false;
+            UpdateButtons();
+        }
+
+        private void OnUpgradesRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed)
                 return;
 
+            _exitConfirmed = false;
+            _isPopupOpen = true;
+            UpdateButtons();
+
+            try
+            {
+                _popupService.OpenPermanentUpgradesPopup(OnPopupClosed);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                OnPopupClosed();
+            }
+        }
+
+        private void OnDiamondShopRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed)
+                return;
+
+            _exitConfirmed = false;
+            _isPopupOpen = true;
+            UpdateButtons();
+
+            try
+            {
+                _popupService.OpenDiamondShopPopup(OnPopupClosed);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                OnPopupClosed();
+            }
+        }
+
+        private void OnHowToPlayRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed)
+                return;
+
+            _exitConfirmed = false;
             _isPopupOpen = true;
             UpdateButtons();
 
@@ -98,6 +192,26 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             }
         }
 
+        private void OnLanguageChanged()
+        {
+            if (_isDisposed) return;
+            _view.ShowGold(_gold.Value);
+            _view.ShowDiamonds(_diamonds.Value);
+            _view.ShowWins(_stats.WinsCount.Value);
+            _view.ShowDefeats(_stats.DefeatsCount.Value);
+            UpdateButtons();
+        }
+
+        private void OnSettingsRequested()
+        {
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed) return;
+            _exitConfirmed = false;
+            _isPopupOpen = true;
+            UpdateButtons();
+            try { _popupService.OpenSettingsPopup(OnPopupClosed); }
+            catch (Exception exception) { Debug.LogException(exception); OnPopupClosed(); }
+        }
+
         private void OnPopupClosed()
         {
             _isPopupOpen = false;
@@ -108,21 +222,38 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
 
         private void UpdateButtons()
         {
-            bool enabled = _isStarting == false && _isExiting == false && _isPopupOpen == false && _isDisposed == false;
-            _view.SetPlayEnabled(enabled);
+            bool enabled = _isStarting == false && _isExiting == false && _isPopupOpen == false && _isLevelSelectOpen == false && _isDisposed == false;
+            _view.SetPlayEnabled(enabled && _purchaseCoordinator.CanStartRun);
             _view.SetHowToPlayEnabled(enabled);
-            _view.SetExitEnabled(enabled);
+            _view.SetUpgradesEnabled(enabled);
+            _view.SetDiamondShopEnabled(enabled);
+            _view.SetSettingsEnabled(enabled);
+            _view.SetExitEnabled(enabled && _purchaseCoordinator.IsBusy == false);
+            _view.ShowSaveWarning(_purchaseCoordinator.IsSaving ? SavingMessage : _purchaseCoordinator.IsBusy
+                ? PurchasingMessage : _purchaseCoordinator.HasPendingSave
+                ? (_exitConfirmed ? ExitConfirmationMessage : SaveFailedMessage) : string.Empty);
         }
 
         private void OnExitRequested()
         {
-            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed)
             {
+                return;
+            }
+
+            if (_purchaseCoordinator.IsBusy)
+                return;
+
+            if (_purchaseCoordinator.HasPendingSave && _exitConfirmed == false)
+            {
+                _exitConfirmed = true;
+                UpdateButtons();
                 return;
             }
 
             _isExiting = true;
             UpdateButtons();
+            _view.SetExitOverlayVisible(true);
             _exitProcess = _coroutines.StartPerform(QuitAfterClick());
         }
 
@@ -135,42 +266,76 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 Application.Quit();
         }
 
-        private void OnPlayRequested()
+        private void OnPlayRequested() => OpenLevelSelection();
+
+        public void OpenLevelSelection()
         {
-            if (_isStarting || _isExiting || _isPopupOpen || _isDisposed)
-            {
+            if (_isStarting || _isExiting || _isPopupOpen || _isLevelSelectOpen || _isDisposed || _purchaseCoordinator.CanStartRun == false)
                 return;
-            }
+
+            _isLevelSelectOpen = true;
+            _exitConfirmed = false;
+            UpdateButtons();
 
             try
             {
-                if (_catalog == null || _catalog.Levels == null || _catalog.Levels.Count == 0)
-                {
-                    throw new InvalidOperationException("The L7 level catalog is empty or missing.");
-                }
+                _view.gameObject.SetActive(false);
+                _levelSelect.Show();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                OnLevelSelectBack();
+            }
+        }
 
-                foreach (LevelConfig level in _catalog.Levels)
-                {
-                    if (level == null)
-                    {
-                        throw new InvalidOperationException("The L7 level catalog contains a missing level.");
-                    }
+        private void OnLevelSelectBack()
+        {
+            if (_isDisposed || _isStarting || _isLevelSelectOpen == false)
+                return;
 
-                    level.ValidateForWaves();
-                }
+            _levelSelect.Hide();
+            _isLevelSelectOpen = false;
+            _view.gameObject.SetActive(true);
+            UpdateButtons();
+        }
 
-                int index = UnityEngine.Random.Range(0, _catalog.Levels.Count);
-                var arguments = new GameplayInputArgs(_catalog.Levels[index]);
+        private void OnLevelSelected(LevelConfig level)
+        {
+            if (_isStarting || _isDisposed || _isLevelSelectOpen == false || _purchaseCoordinator.CanStartRun == false)
+                return;
+
+            try
+            {
+                var arguments = new GameplayInputArgs(level);
                 _isStarting = true;
-                UpdateButtons();
-                _coroutines.StartPerform(_sceneSwitcher.ProcessSwitchTo(Scenes.L7Gameplay, arguments));
+                _levelStartProcess = _coroutines.StartPerform(StartLevelAfterClick(arguments));
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
                 _isStarting = false;
-                UpdateButtons();
+                _levelSelect.Show();
             }
+        }
+
+        private IEnumerator StartLevelAfterClick(GameplayInputArgs arguments)
+        {
+            yield return new WaitForSecondsRealtime(LevelClickDelay);
+            _levelStartProcess = null;
+
+            if (_isDisposed)
+                yield break;
+
+            if (_purchaseCoordinator.CanStartRun == false)
+            {
+                _isStarting = false;
+                _levelSelect.Show();
+                yield break;
+            }
+
+            _levelSelect.Hide();
+            yield return _sceneSwitcher.ProcessSwitchTo(Scenes.L7Gameplay, arguments);
         }
     }
 }

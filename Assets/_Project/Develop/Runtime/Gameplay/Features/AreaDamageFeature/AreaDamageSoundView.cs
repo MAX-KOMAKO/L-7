@@ -12,7 +12,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
 
         protected override void OnEntityStartedWork(Entity entity)
         {
-            IReadOnlyEvent<Vector3> performed = entity.GetComponent<AreaDamagePerformed>().Value;
+            IReadOnlyEvent<Vector3> performed = entity.AreaDamagePerformed;
             _subscription = performed.Subscribe(OnAreaDamagePerformed);
         }
 

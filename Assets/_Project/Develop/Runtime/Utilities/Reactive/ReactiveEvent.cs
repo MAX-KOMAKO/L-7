@@ -54,7 +54,17 @@ namespace Assets._Project.Develop.Runtime.Utilities.Reactive
 
         private void Remove(Subscriber subscriber) => _toRemove.Add(subscriber);
 
-        public void Invoke()
+        public void Invoke() => NotifySubscribers(null);
+
+        public void InvokeSafely(Action<Exception> onSubscriberException)
+        {
+            if (onSubscriberException == null)
+                throw new ArgumentNullException(nameof(onSubscriberException));
+
+            NotifySubscribers(onSubscriberException);
+        }
+
+        private void NotifySubscribers(Action<Exception> onSubscriberException)
         {
             if (_toAdd.Count > 0)
             {
@@ -71,7 +81,16 @@ namespace Assets._Project.Develop.Runtime.Utilities.Reactive
             }
 
             foreach (Subscriber subscriber in _subscribers)
-                subscriber.Invoke();
+            {
+                try
+                {
+                    subscriber.Invoke();
+                }
+                catch (Exception exception) when (onSubscriberException != null)
+                {
+                    onSubscriberException.Invoke(exception);
+                }
+            }
         }
     }
 }

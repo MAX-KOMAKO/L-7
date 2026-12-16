@@ -15,5 +15,12 @@ MonoBehaviour:
   <EnemyConfig>k__BackingField: {fileID: 11400000, guid: 394edda55142c4a608637317d29ba8aa,
     type: 2}
   <EnemyCount>k__BackingField: 10
+  _enemyGroups:
+  - <EnemyConfig>k__BackingField: {fileID: 11400000, guid: 394edda55142c4a608637317d29ba8aa,
+      type: 2}
+    <Count>k__BackingField: 6
+  - <EnemyConfig>k__BackingField: {fileID: 11400000, guid: ea3b65f508a494fd99dc32e5053d9fd6,
+      type: 2}
+    <Count>k__BackingField: 4
   <SpawnDistance>k__BackingField: 7
   <SpawnInterval>k__BackingField: 0.8

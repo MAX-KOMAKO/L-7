@@ -1,3 +1,5 @@
+using UnityEngine.Audio;
+using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using System;
 using System.Collections.Generic;
@@ -7,6 +9,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.Audio
 {
     public sealed class AudioManager : MonoBehaviour, IAudioPlayer, IInitializable, IDisposable
     {
+        [SerializeField] private AudioMixer _mixer;
         [SerializeField] private AudioSource _musicSource;
         [SerializeField] private AudioSource _sfxSource;
         [SerializeField] private AudioSource _uiSource;
@@ -20,8 +23,13 @@ namespace Assets._Project.Develop.Runtime.Utilities.Audio
 
         private readonly HashSet<string> _reportedSounds = new();
 
+        private GamePreferences _preferences;
+        private AudioMixerSettings _mixerSettings;
+        private bool _started;
         private bool _isInitialized;
         private bool _isDisposed;
+
+        public void Configure(GamePreferences preferences) => _preferences = preferences;
 
         public void Initialize()
         {
@@ -32,12 +40,51 @@ namespace Assets._Project.Develop.Runtime.Utilities.Audio
             try
             {
                 DontDestroyOnLoad(gameObject);
-                TryPlay(_musicSource, _musicSource != null ? _musicSource.clip : null, nameof(_musicSource), true);
+                if (_preferences != null)
+                    _preferences.Changed += OnPreferencesChanged;
             }
             catch (Exception exception)
             {
                 ReportFailure(nameof(_musicSource), exception.Message);
             }
+        }
+
+        private void Start()
+        {
+            if (_isDisposed || _isInitialized == false)
+                return;
+
+            _started = true;
+            _mixerSettings = new AudioMixerSettings(_mixer);
+            OnPreferencesChanged();
+            TryPlay(_musicSource, _musicSource != null ? _musicSource.clip : null, nameof(_musicSource), true);
+        }
+
+        private void OnPreferencesChanged()
+        {
+            if (_started == false || _isDisposed || _preferences == null)
+                return;
+
+            Preferences value = _preferences.Current;
+
+            try
+            {
+                if (_mixerSettings.TryApply(value) == false)
+                    ReportFailure("Настройки микшера", "Не удалось применить MasterVolume, MusicVolume, SFXVolume и UIVolume; используется отключение звука источников.");
+            }
+            catch (Exception exception)
+            {
+                ReportFailure("Настройки микшера", exception.Message);
+            }
+
+            if (_musicSource != null)
+                _musicSource.mute = !value.Master || !value.Music;
+
+            if (_sfxSource != null)
+                _sfxSource.mute = !value.Master || !value.Effects;
+
+            if (_uiSource != null)
+                _uiSource.mute = !value.Master || !value.Effects;
         }
 
         public void Dispose()
@@ -47,8 +94,17 @@ namespace Assets._Project.Develop.Runtime.Utilities.Audio
 
             _isDisposed = true;
 
+            if (_preferences != null)
+                _preferences.Changed -= OnPreferencesChanged;
+
             if (this != null)
                 Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (_preferences != null)
+                _preferences.Changed -= OnPreferencesChanged;
         }
 
         public void PlayExplosion() => TryPlay(_sfxSource, _explosion, nameof(_explosion));
@@ -76,7 +132,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.Audio
             {
                 if (source == null || clip == null || source.isActiveAndEnabled == false)
                 {
-                    ReportFailure(sound, "AudioSource or AudioClip is unavailable.");
+                    ReportFailure(sound, "AudioSource или AudioClip недоступен.");
                     return;
                 }
 

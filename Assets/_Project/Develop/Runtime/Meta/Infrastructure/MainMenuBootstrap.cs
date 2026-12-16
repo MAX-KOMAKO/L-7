@@ -5,6 +5,7 @@ using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
 using Assets._Project.Develop.Runtime.UI;
 using Assets._Project.Develop.Runtime.UI.CommonViews;
 using Assets._Project.Develop.Runtime.UI.Core;
+using Assets._Project.Develop.Runtime.UI.MainMenu;
 using Assets._Project.Develop.Runtime.UI.Wallet;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
@@ -20,6 +21,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
         [SerializeField] private bool _useLegacyMenu;
 
         private DIContainer _container;
+        private bool _openLevelSelection;
 
         private WalletService _walletService;
 
@@ -29,6 +31,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
         public override void ProcessRegistrations(DIContainer container, IInputSceneArgs sceneArgs = null)
         {
             _container = container;
+            _openLevelSelection = sceneArgs is MainMenuInputArgs args && args.OpenLevelSelection;
 
             MainMenuContextRegistrations.Process(_container, _useLegacyMenu);
         }
@@ -41,6 +44,9 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 
             _playerDataProvider = _container.Resolve<PlayerDataProvider>();
             _coroutinesPerformer = _container.Resolve<ICoroutinesPerformer>();
+
+            if (_useLegacyMenu == false && _openLevelSelection)
+                _container.Resolve<L7MainMenuPresenter>().OpenLevelSelection();
 
             yield break;
         }
@@ -72,7 +78,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 
             if (Input.GetKeyDown(KeyCode.Alpha2))
             {
-                if(_walletService.Enough(CurrencyTypes.Gold, 10))
+                if(_walletService.HasEnoughCurrency(CurrencyTypes.Gold, 10))
                 {
                     _walletService.Spend(CurrencyTypes.Gold, 10);
                     Debug.Log("Золота осталось: " + _walletService.GetCurrency(CurrencyTypes.Gold).Value);

@@ -10,6 +10,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
     public class AreaDamageSystem : IInitializableSystem, IDisposableSystem
     {
         private readonly AreaTargetsFinder _targetsFinder;
+        private readonly Func<Entity, bool> _targetFilter;
         private readonly List<Entity> _targets = new();
 
         private Entity _source;
@@ -20,9 +21,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
         private IDisposable _requestSubscription;
         private bool _isProcessing;
 
-        public AreaDamageSystem(AreaTargetsFinder targetsFinder)
+        public AreaDamageSystem(AreaTargetsFinder targetsFinder, Func<Entity, bool> targetFilter = null)
         {
             _targetsFinder = targetsFinder ?? throw new ArgumentNullException(nameof(targetsFinder));
+            _targetFilter = targetFilter;
         }
 
         public void OnInit(Entity entity)
@@ -43,7 +45,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                 throw new InvalidOperationException("Area damage source has an unassigned component value.");
             }
 
-            _performed = entity.GetComponent<AreaDamagePerformed>().Value;
+            _performed = entity.AreaDamagePerformed;
 
             if (_performed == null)
                 throw new InvalidOperationException("Area damage performed event is unassigned.");
@@ -73,7 +75,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                 throw new InvalidOperationException("The same area damage system cannot process a nested request.");
             }
 
-            if (_source == null)
+            if (_source == null
+                || (_source.TryGetCurrentHealth(out var health) && (health == null || (health.Value > 0) == false))
+                || (_source.TryGetIsDead(out var isDead) && (isDead == null || isDead.Value)))
             {
                 return;
             }
@@ -90,13 +94,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
 
             try
             {
-                _targetsFinder.FindTargets(source, center, _radius.Value, _mask, _targets);
+                _targetsFinder.FindTargets(source, center, _radius.Value, _mask, _targets, _targetFilter);
 
                 for (int index = 0; index < _targets.Count; index++)
                 {
                     Entity target = _targets[index];
 
-                    if (_targetsFinder.IsValidTarget(source, target))
+                    if (_targetsFinder.IsValidTarget(source, target, _targetFilter))
                     {
                         EntitiesHelper.TryTakeDamageFrom(source, target, damage);
                     }

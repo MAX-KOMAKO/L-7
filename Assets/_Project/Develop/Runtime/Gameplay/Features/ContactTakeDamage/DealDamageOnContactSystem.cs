@@ -31,7 +31,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ContactTakeDamage
             {
                 Entity contactEntity = _contacts.Items[i];
 
-                if(_processedEntities.Contains(contactEntity) == false)
+                if (_processedEntities.Contains(contactEntity) == false)
                 {
                     _processedEntities.Add(contactEntity);
 
@@ -40,11 +40,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ContactTakeDamage
             }
 
             for (int i = _processedEntities.Count - 1; i >= 0; i--)
-                if (ContainInContacts(_processedEntities[i]) == false)
+                if (IsInContacts(_processedEntities[i]) == false)
                     _processedEntities.RemoveAt(i);
         }
 
-        public bool ContainInContacts(Entity entity)
+        public bool IsInContacts(Entity entity)
         {
             for (int i = 0; i < _contacts.Count; i++)
                 if (_contacts.Items[i] == entity)

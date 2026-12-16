@@ -2,7 +2,6 @@
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
-using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 {
@@ -28,7 +27,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 
             if (_mustCancelAttack.Evaluate())
             {
-                Debug.Log("Процесс атаки прерван");
                 _inAttackProcess.Value = false;
                 _attackCanceledEvent.Invoke();
             }

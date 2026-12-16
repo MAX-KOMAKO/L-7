@@ -1,6 +1,7 @@
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.AI;
-using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
+using Assets._Project.Develop.Runtime.Gameplay.Features.AI.States;
+using System;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
     public class KamikazeBrain : IBrain
     {
         private readonly Entity _entity;
-        private readonly BuildingHolderService _buildingHolder;
+        private readonly ITargetSelector _targetSelector;
         private readonly EntitiesLifeContext _entitiesLifeContext;
         private readonly ReactiveVariable<Entity> _currentTarget;
         private readonly ReactiveVariable<Vector3> _moveDirection;
@@ -21,11 +22,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
 
         private bool _isEnabled;
 
-        public KamikazeBrain(Entity entity, BuildingHolderService buildingHolder, EntitiesLifeContext entitiesLifeContext)
+        public KamikazeBrain(Entity entity, ITargetSelector targetSelector, EntitiesLifeContext entitiesLifeContext)
         {
-            _entity = entity;
-            _buildingHolder = buildingHolder;
-            _entitiesLifeContext = entitiesLifeContext;
+            _entity = entity ?? throw new ArgumentNullException(nameof(entity));
+            _targetSelector = targetSelector ?? throw new ArgumentNullException(nameof(targetSelector));
+            _entitiesLifeContext = entitiesLifeContext ?? throw new ArgumentNullException(nameof(entitiesLifeContext));
             _currentTarget = entity.CurrentTarget;
             _moveDirection = entity.MoveDirection;
             _rotationDirection = entity.RotationDirection;
@@ -44,15 +45,22 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
 
         public void Update(float deltaTime)
         {
-            if (_isEnabled == false || _entity.IsInit == false || _canMove.Evaluate() == false
-                || KamikazeTarget.TryGetOffset(
-                    _entity, _currentTarget.Value, _buildingHolder.Building, _entitiesLifeContext, out Vector3 offset) == false)
+            if (_isEnabled == false || _entity.IsInit == false || _canMove.Evaluate() == false)
             {
                 ClearDirections();
                 return;
             }
 
-            if (KamikazeTarget.IsInRange(offset, _explosionDistance.Value))
+            Entity target = _targetSelector.SelectTargetFrom(_entitiesLifeContext.Entities);
+            _currentTarget.Value = target;
+
+            if (_canMove.Evaluate() == false || EnemyAttackTarget.TryGetOffset(_entity, target, out Vector3 offset) == false)
+            {
+                ClearDirections();
+                return;
+            }
+
+            if (EnemyAttackTarget.IsInRange(offset, _explosionDistance.Value))
             {
                 ClearDirections();
                 _explosionRequest.Invoke();

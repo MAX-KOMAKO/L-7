@@ -1,9 +1,11 @@
-﻿using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
+using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Stages;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Enemies;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
+using Assets._Project.Develop.Runtime.Gameplay.Features.PermanentUpgrades;
+using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
 using System;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
@@ -32,7 +34,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
                         levelConfig,
                         _container.Resolve<EnemiesFactory>(),
                         _container.Resolve<EntitiesLifeContext>(),
-                        _container.Resolve<BuildingHolderService>());
+                        _container.Resolve<BuildingHolderService>(),
+                        new FirstEnemiesDamageEffect(_container.Resolve<RunBonusesSnapshot>()));
 
                 case ClearAllEnemiesStageConfig clearAllEnemiesStageConfig:
                     return new ClearAllEnemiesStage(

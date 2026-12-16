@@ -17,7 +17,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
             if (_explosionEffectPrefab == null)
                 throw new InvalidOperationException("Explosion effect prefab is not assigned.");
 
-            IReadOnlyEvent<Vector3> performed = entity.GetComponent<AreaDamagePerformed>().Value;
+            IReadOnlyEvent<Vector3> performed = entity.AreaDamagePerformed;
             _subscription = performed.Subscribe(OnAreaDamagePerformed);
         }
 

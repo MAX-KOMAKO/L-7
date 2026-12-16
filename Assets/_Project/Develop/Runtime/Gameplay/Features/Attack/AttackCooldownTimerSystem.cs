@@ -2,7 +2,6 @@
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
-using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 {
@@ -28,7 +27,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 
         private void OnEndAttack()
         {
-            Debug.Log("КУЛДАУН НАЧАЛСЯ");
             _currentTime.Value = _initialTime.Value;
             _inAttackCooldown.Value = true;
         }
@@ -40,14 +38,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack
 
             _currentTime.Value -= deltaTime;
 
-            if (CooldownIsOver())
-            {
+            if (IsCooldownOver())
                 _inAttackCooldown.Value = false;
-                Debug.Log("КУЛДАУН ЗАКОНЧИЛСЯ");
-            }
         }
 
-        private bool CooldownIsOver() => _currentTime.Value <= 0;
+        private bool IsCooldownOver() => _currentTime.Value <= 0;
 
         public void OnDispose()
         {

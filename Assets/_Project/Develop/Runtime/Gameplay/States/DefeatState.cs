@@ -33,7 +33,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
             if (_result != null)
             {
-                _result.Complete(false, 0);
+                _result.Complete(false, 0, 0);
                 return;
             }
 

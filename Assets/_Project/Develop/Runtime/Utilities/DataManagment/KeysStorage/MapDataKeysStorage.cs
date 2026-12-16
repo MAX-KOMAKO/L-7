@@ -5,12 +5,14 @@ namespace Assets._Project.Develop.Runtime.Utilities.DataManagment.KeysStorage
 {
     public class MapDataKeysStorage : IDataKeysStorage
     {
-        private readonly Dictionary<Type, string> Keys = new Dictionary<Type, string>()
+        private const string PlayerDataKey = "PlayerData";
+
+        private readonly Dictionary<Type, string> _keys = new Dictionary<Type, string>()
         {
-            {typeof(PlayerData), "PlayerData" },
+            {typeof(PlayerData), PlayerDataKey },
         };
 
         public string GetKeyFor<TData>() where TData : ISaveData
-            => Keys[typeof(TData)];
+            => _keys[typeof(TData)];
     }
 }

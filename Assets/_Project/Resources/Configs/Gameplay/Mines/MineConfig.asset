@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MineConfig
   m_EditorClassIdentifier: 
   <PrefabPath>k__BackingField: Entities/Mine
-  <Cost>k__BackingField: 25
+  <Cost>k__BackingField: 2
   <TriggerRadius>k__BackingField: 1.25
   <DamageRadius>k__BackingField: 2.5
   <Damage>k__BackingField: 20

@@ -1,6 +1,6 @@
 using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
-using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Placement;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Utilities.Timer;
 using Assets._Project.Develop.Runtime.Utilities.StateMachineCore;
@@ -14,10 +14,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
         private readonly TimerService _timer;
         private readonly IInputService _input;
-        private readonly MinePlacementService _placement;
+        private readonly PlacementService _placement;
         private readonly ReactiveVariable<bool> _isResting;
 
-        public PreperationState(TimerService timer, IInputService input, MinePlacementService placement, ReactiveVariable<bool> isResting)
+        public PreperationState(TimerService timer, IInputService input, PlacementService placement, ReactiveVariable<bool> isResting)
         {
             _timer = timer;
             _input = input;
@@ -67,8 +67,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
             }
             else
             {
-                _timer.Stop();
                 _isResting.Value = false;
+                _timer.Stop();
             }
         }
     }

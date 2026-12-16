@@ -1,7 +1,8 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
+using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Gameplay.Features.MainHero;
 using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
-using Assets._Project.Develop.Runtime.Gameplay.Features.Mines;
+using Assets._Project.Develop.Runtime.Gameplay.Features.Placement;
+using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using Assets._Project.Develop.Runtime.Utilities.Timer;
 using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
@@ -12,6 +13,8 @@ using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
+using Assets._Project.Develop.Runtime.Gameplay.Features.PermanentUpgrades;
+using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,7 +65,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         {
             if (gameplayInputArgs.Level != null)
             {
-                return CreateL7StateMachine(gameplayInputArgs.Level.RewardGold, resting ?? new ReactiveVariable<bool>());
+                return CreateL7StateMachine(gameplayInputArgs.Level.RewardGold, gameplayInputArgs.Level.RewardDiamond,
+                    resting ?? new ReactiveVariable<bool>());
             }
 
             PreperationTriggerService preperationTriggerService = _container.Resolve<PreperationTriggerService>();
@@ -126,36 +130,37 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
             return coreLoopState;
         }
 
-        private GameplayStateMachine CreateL7StateMachine(int rewardGold, ReactiveVariable<bool> resting)
+        private GameplayStateMachine CreateL7StateMachine(int rewardGold, int rewardDiamond, ReactiveVariable<bool> isResting)
         {
-            var stages = _container.Resolve<StageProviderService>();
-            var building = _container.Resolve<BuildingHolderService>();
-            var input = _container.Resolve<IInputService>();
-            var timer = _container.Resolve<TimerService>();
-            var pause = _container.Resolve<IPauseService>();
-            var result = _container.Resolve<GameResultService>();
+            var stageProvider = _container.Resolve<StageProviderService>();
+            var buildingHolder = _container.Resolve<BuildingHolderService>();
+            var inputService = _container.Resolve<IInputService>();
+            var restTimer = _container.Resolve<TimerService>();
+            var pauseService = _container.Resolve<IPauseService>();
+            var gameResultService = _container.Resolve<GameResultService>();
 
-            var wave = new StageProcessState(stages, building, input);
-            var rest = new PreperationState(timer, input, _container.Resolve<MinePlacementService>(), resting);
-            var coreLoop = new GameplayStateMachine(updateAfterTransition: false);
-            coreLoop.AddState(wave);
-            coreLoop.AddState(rest);
-            coreLoop.AddTransition(wave, rest, new FuncCondition(() =>
-                stages.CurrentStageResult.Value == StageResults.Completed && stages.HasNextStage()));
-            coreLoop.AddTransition(rest, wave, new FuncCondition(() => timer.IsOver));
+            var stageProcessState = new StageProcessState(stageProvider, buildingHolder, inputService, _container.Resolve<EntitiesLifeContext>(),
+                new WaveStartHealEffect(_container.Resolve<RunBonusesSnapshot>()));
+            var preperationState = new PreperationState(restTimer, inputService, _container.Resolve<PlacementService>(), isResting);
+            var coreLoopStateMachine = new GameplayStateMachine(updateAfterTransition: false);
+            coreLoopStateMachine.AddState(stageProcessState);
+            coreLoopStateMachine.AddState(preperationState);
+            coreLoopStateMachine.AddTransition(stageProcessState, preperationState, new FuncCondition(() =>
+                stageProvider.CurrentStageResult.Value == StageResults.Completed && stageProvider.HasNextStage()));
+            coreLoopStateMachine.AddTransition(preperationState, stageProcessState, new FuncCondition(() => restTimer.IsOver));
 
-            var victory = new WinState(pause, result, rewardGold);
-            var defeat = new DefeatState(pause, result);
-            var game = new GameplayStateMachine(updateAfterTransition: false);
-            game.AddState(coreLoop);
-            game.AddState(defeat);
-            game.AddState(victory);
-            game.AddTransition(coreLoop, defeat, new FuncCondition(() => building.Building.CurrentHealth.Value <= 0));
-            game.AddTransition(coreLoop, victory, new FuncCondition(() =>
-                stages.CurrentStageNumber.Value > 0 && stages.HasNextStage() == false
-                && stages.CurrentStageResult.Value == StageResults.Completed && building.Building.CurrentHealth.Value > 0));
+            var winState = new WinState(pauseService, gameResultService, rewardGold, rewardDiamond);
+            var defeatState = new DefeatState(pauseService, gameResultService);
+            var gameStateMachine = new GameplayStateMachine(updateAfterTransition: false);
+            gameStateMachine.AddState(coreLoopStateMachine);
+            gameStateMachine.AddState(defeatState);
+            gameStateMachine.AddState(winState);
+            gameStateMachine.AddTransition(coreLoopStateMachine, defeatState, new FuncCondition(() => buildingHolder.Building.CurrentHealth.Value <= 0));
+            gameStateMachine.AddTransition(coreLoopStateMachine, winState, new FuncCondition(() =>
+                stageProvider.CurrentStageNumber.Value > 0 && stageProvider.HasNextStage() == false
+                && stageProvider.CurrentStageResult.Value == StageResults.Completed && buildingHolder.Building.CurrentHealth.Value > 0));
 
-            return game;
+            return gameStateMachine;
         }
     }
 }

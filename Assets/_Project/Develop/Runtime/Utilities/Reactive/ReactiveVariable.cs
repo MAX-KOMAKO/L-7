@@ -29,15 +29,15 @@ namespace Assets._Project.Develop.Runtime.Utilities.Reactive
         public T Value
         {
             get => _value;
-            set
-            {
-                T oldValue = _value;
+            set => SetValue(value, null);
+        }
 
-                _value = value;
+        public void SetValueSafely(T value, Action<Exception> onSubscriberException)
+        {
+            if (onSubscriberException == null)
+                throw new ArgumentNullException(nameof(onSubscriberException));
 
-                if (_comparer.Equals(oldValue, value) == false)
-                    Invoke(oldValue, value);
-            }
+            SetValue(value, onSubscriberException);
         }
 
         public IDisposable Subscribe(Action<T, T> action)
@@ -49,7 +49,16 @@ namespace Assets._Project.Develop.Runtime.Utilities.Reactive
 
         private void Remove(Subscriber<T, T> subscriber) => _toRemove.Add(subscriber);
 
-        private void Invoke(T oldValue, T newValue)
+        private void SetValue(T value, Action<Exception> onSubscriberException)
+        {
+            T oldValue = _value;
+            _value = value;
+
+            if (_comparer.Equals(oldValue, value) == false)
+                Invoke(oldValue, value, onSubscriberException);
+        }
+
+        private void Invoke(T oldValue, T newValue, Action<Exception> onSubscriberException)
         {
             if(_toAdd.Count > 0)
             {
@@ -66,7 +75,16 @@ namespace Assets._Project.Develop.Runtime.Utilities.Reactive
             }
 
             foreach (Subscriber<T, T> subscriber in _subscribers)
-                subscriber.Invoke(oldValue, newValue);
+            {
+                try
+                {
+                    subscriber.Invoke(oldValue, newValue);
+                }
+                catch (Exception exception) when (onSubscriberException != null)
+                {
+                    onSubscriberException.Invoke(exception);
+                }
+            }
         }
     }
 }

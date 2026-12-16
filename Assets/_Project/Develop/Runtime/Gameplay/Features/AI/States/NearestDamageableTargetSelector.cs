@@ -1,67 +1,54 @@
 ﻿using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
-using Assets._Project.Develop.Runtime.Gameplay.Features.ApplyDamage;
-using Assets._Project.Develop.Runtime.Gameplay.Features.TeamsFeature;
-using Assets._Project.Develop.Runtime.Utilities.Conditions;
-using Assets._Project.Develop.Runtime.Utilities.Reactive;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.AI.States
 {
     public class NearestDamageableTargetSelector : ITargetSelector
     {
-        private Entity _source;
-        private Transform _sourceTransform;
+        private readonly Entity _source;
+        private readonly EntitiesLifeContext _entitiesLifeContext;
+        private readonly Func<Entity, bool> _targetFilter;
 
-        public NearestDamageableTargetSelector(Entity entity)
+        public NearestDamageableTargetSelector(
+            Entity source, EntitiesLifeContext entitiesLifeContext, Func<Entity, bool> targetFilter = null)
         {
-            _source = entity;
-            _sourceTransform = entity.Transform;
+            _source = source ?? throw new ArgumentNullException(nameof(source));
+            _entitiesLifeContext = entitiesLifeContext ?? throw new ArgumentNullException(nameof(entitiesLifeContext));
+            _targetFilter = targetFilter;
         }
 
         public Entity SelectTargetFrom(IEnumerable<Entity> targets)
         {
-            IEnumerable<Entity> selectedTargets = targets.Where(target =>
-            {
-                bool result = target.HasComponent<TakeDamageRequest>();
+            if (targets == null)
+                throw new ArgumentNullException(nameof(targets));
 
-                if(target.TryGetCanApplyDamage(out ICompositeCondition canApplyDamage))
-                {
-                    result = result && canApplyDamage.Evaluate();
-                }
-
-                if(_source.TryGetTeam(out ReactiveVariable<Teams> sourceTeam)
-                && target.TryGetTeam(out ReactiveVariable<Teams> targetTeam))
-                {
-                    result = result && (sourceTeam.Value != targetTeam.Value);
-                }
-
-                result = result && (target != _source);
-
-                return result;
-            });
-
-            if (selectedTargets.Any() == false)
+            if (EntitiesHelper.IsRegistered(_source, _entitiesLifeContext) == false
+                || _source.TryGetTransform(out Transform sourceTransform) == false || sourceTransform == null)
                 return null;
 
-            Entity closestTarget = selectedTargets.First();
-            float minDistance = GetDistanceTo(closestTarget);
+            Entity closestTarget = null;
+            float minSqrDistance = float.PositiveInfinity;
+            Vector3 sourcePosition = sourceTransform.position;
 
-            foreach (Entity target in selectedTargets)
+            foreach (Entity target in targets)
             {
-                float distance = GetDistanceTo(target);
+                if (EntitiesHelper.IsDamageableTargetFromRegisteredSource(_source, target, _entitiesLifeContext) == false
+                    || (_targetFilter != null && _targetFilter.Invoke(target) == false)
+                    || target.TryGetTransform(out Transform targetTransform) == false || targetTransform == null)
+                    continue;
 
-                if(distance < minDistance)
+                float sqrDistance = (sourcePosition - targetTransform.position).sqrMagnitude;
+
+                if (sqrDistance < minSqrDistance)
                 {
-                    minDistance = distance;
+                    minSqrDistance = sqrDistance;
                     closestTarget = target;
                 }
             }
 
             return closestTarget;
         }
-
-        private float GetDistanceTo(Entity target) => (_sourceTransform.position - target.Transform.position).magnitude;
     }
 }

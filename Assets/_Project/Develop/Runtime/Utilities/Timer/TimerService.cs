@@ -1,4 +1,4 @@
-﻿using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
+using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
 using System.Collections;
@@ -59,7 +59,8 @@ namespace Assets._Project.Develop.Runtime.Utilities.Timer
 
             while (IsOver == false)
             {
-                _currentTime.Value -= Time.deltaTime;
+                if (Time.timeScale > 0)
+                    _currentTime.Value -= Time.deltaTime;
                 yield return null;
             }
 

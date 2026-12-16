@@ -18,6 +18,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 684b20c72476145cd98d369c2895aee2, type: 2}
   <BuildingMaxHealth>k__BackingField: 100
   <RewardGold>k__BackingField: 60
+  <RewardDiamond>k__BackingField: 15
   <RestDuration>k__BackingField: 8
   <FieldHalfExtents>k__BackingField: {x: 8, y: 8}
   <BuildingExclusionRadius>k__BackingField: 1.5

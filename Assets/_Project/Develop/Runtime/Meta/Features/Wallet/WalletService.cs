@@ -1,9 +1,10 @@
-﻿using Assets._Project.Develop.Runtime.Utilities.DataManagment;
+using Assets._Project.Develop.Runtime.Utilities.DataManagment;
 using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
 {
@@ -24,7 +25,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
 
         public IReadOnlyVariable<int> GetCurrency(CurrencyTypes type) => _currencies[type];
 
-        public bool Enough(CurrencyTypes type, int amount)
+        public bool HasEnoughCurrency(CurrencyTypes type, int amount)
         {
             if (amount < 0)
                 throw new ArgumentOutOfRangeException(nameof(amount));
@@ -32,27 +33,64 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
             return _currencies[type].Value >= amount;
         }
 
+        public bool CanAdd(CurrencyTypes type, int amount)
+        {
+            if (amount < 0)
+                throw new ArgumentOutOfRangeException(nameof(amount));
+
+            return (long)_currencies[type].Value + amount <= int.MaxValue;
+        }
+
         public void Add(CurrencyTypes type, int amount)
         {
             if (amount < 0)
                 throw new ArgumentOutOfRangeException(nameof(amount));
 
-            _currencies[type].Value += amount;
+            AddToCurrency(_currencies[type], amount);
+        }
+
+        public bool TryAdd(CurrencyTypes type, int amount)
+        {
+            if (CanAdd(type, amount) == false)
+                return false;
+
+            AddToCurrency(_currencies[type], amount);
+            return true;
         }
 
         public void Spend(CurrencyTypes type, int amount)
         {
-            if (Enough(type, amount) == false)
+            if (TrySpend(type, amount) == false)
                 throw new InvalidOperationException("Not enough: " + type.ToString());
+        }
 
-            if (amount < 0)
-                throw new ArgumentOutOfRangeException(nameof(amount));
+        public bool TrySpend(CurrencyTypes type, int amount)
+        {
+            if (HasEnoughCurrency(type, amount) == false)
+                return false;
 
-            _currencies[type].Value -= amount;
+            ReactiveVariable<int> currency = _currencies[type];
+            currency.SetValueSafely(currency.Value - amount, Debug.LogException);
+            return true;
         }
 
         public void ReadFrom(PlayerData data)
         {
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
+
+            if (data.WalletData == null)
+                throw new ArgumentException("Missing saved wallet data.", nameof(data));
+
+            foreach (KeyValuePair<CurrencyTypes, int> currency in data.WalletData)
+            {
+                if (Enum.IsDefined(typeof(CurrencyTypes), currency.Key) == false)
+                    throw new ArgumentException($"Unknown saved currency: {currency.Key}.", nameof(data));
+
+                if (currency.Value < 0)
+                    throw new ArgumentOutOfRangeException(nameof(data), $"Negative saved balance for {currency.Key}: {currency.Value}.");
+            }
+
             foreach (KeyValuePair<CurrencyTypes, int> currency in data.WalletData)
             {
                 if (_currencies.ContainsKey(currency.Key))
@@ -72,5 +110,8 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
                     data.WalletData.Add(currency.Key, currency.Value.Value);
             }
         }
+
+        private void AddToCurrency(ReactiveVariable<int> currency, int amount)
+            => currency.SetValueSafely(checked(currency.Value + amount), Debug.LogException);
     }
 }

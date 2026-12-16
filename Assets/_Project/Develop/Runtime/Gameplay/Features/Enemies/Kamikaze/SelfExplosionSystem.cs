@@ -1,6 +1,5 @@
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore;
 using Assets._Project.Develop.Runtime.Gameplay.EntitiesCore.Systems;
-using Assets._Project.Develop.Runtime.Gameplay.Features.Building;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System;
 using UnityEngine;
@@ -9,7 +8,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
 {
     public class SelfExplosionSystem : IInitializableSystem, IDisposableSystem
     {
-        private readonly BuildingHolderService _buildingHolder;
         private readonly EntitiesLifeContext _entitiesLifeContext;
 
         private Entity _source;
@@ -21,10 +19,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
         private ReactiveVariable<float> _damage;
         private IDisposable _subscription;
 
-        public SelfExplosionSystem(BuildingHolderService buildingHolder, EntitiesLifeContext entitiesLifeContext)
+        public SelfExplosionSystem(EntitiesLifeContext entitiesLifeContext)
         {
-            _buildingHolder = buildingHolder;
-            _entitiesLifeContext = entitiesLifeContext;
+            _entitiesLifeContext = entitiesLifeContext ?? throw new ArgumentNullException(nameof(entitiesLifeContext));
         }
 
         public void OnInit(Entity entity)
@@ -57,15 +54,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Enemies.Kamikaze
             float distance = _distance.Value;
             float damage = _damage.Value;
 
-            if (float.IsFinite(distance) == false || distance <= 0 || float.IsFinite(damage) == false || damage < 0)
-            {
-                throw new InvalidOperationException("Self-explosion requires a positive finite distance and non-negative finite damage.");
-            }
-
             Entity target = _currentTarget.Value;
 
-            if (KamikazeTarget.TryGetOffset(source, target, _buildingHolder.Building, _entitiesLifeContext, out Vector3 offset) == false
-                || KamikazeTarget.IsInRange(offset, distance) == false)
+            if (EnemyAttackTarget.IsAvailable(source, target, _entitiesLifeContext) == false
+                || EnemyAttackTarget.TryGetOffset(source, target, out Vector3 offset) == false
+                || EnemyAttackTarget.IsInRange(offset, distance) == false)
             {
                 return;
             }

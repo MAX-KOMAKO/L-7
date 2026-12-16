@@ -9,7 +9,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
     [RequireComponent(typeof(Animator))]
     public class DeadView : EntityView
     {
-        private static readonly int ParameterKey = Animator.StringToHash("IsDead");
+        private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
 
         [SerializeField] private Animator _animator;
 
@@ -28,7 +28,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
 
             IReadOnlyVariable<bool> value = entity.IsDead;
             _subscription = value.Subscribe(OnValueChanged);
-            _animator.SetBool(ParameterKey, value.Value);
+            _animator.SetBool(IsDeadHash, value.Value);
         }
 
         protected override void OnCleanup()
@@ -38,6 +38,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
         }
 
         private void OnValueChanged(bool oldValue, bool newValue)
-            => ApplyVisual(() => _animator.SetBool(ParameterKey, newValue));
+            => ApplyVisual(() => _animator.SetBool(IsDeadHash, newValue));
     }
 }

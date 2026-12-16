@@ -11,7 +11,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ApplyDamage
     {
         private const float DamageWavesLifetime = 0.8f;
 
-        private static readonly int DamageKey = Animator.StringToHash("TakeDamage");
+        private static readonly int DamageHash = Animator.StringToHash("TakeDamage");
 
         [SerializeField] private Animator _animator;
         [SerializeField] private GameObject _damageWavesPrefab;
@@ -52,7 +52,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ApplyDamage
         {
             ApplyVisual(() =>
             {
-                _animator.SetTrigger(DamageKey);
+                _animator.SetTrigger(DamageHash);
 
                 if (damage > 0 && _damageWavesPrefab != null)
                 {

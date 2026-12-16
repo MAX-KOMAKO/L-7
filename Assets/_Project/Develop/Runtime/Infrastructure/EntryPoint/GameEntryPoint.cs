@@ -1,4 +1,6 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
+using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
+using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
+using Assets._Project.Develop.Runtime.Meta.Features.Purchases;
 using Assets._Project.Develop.Runtime.Infrastructure.DI;
 using Assets._Project.Develop.Runtime.Utilities.ConfigsManagment;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
@@ -12,6 +14,9 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
 {
     public class GameEntryPoint : MonoBehaviour
     {
+        private const int TargetFrameRate = 60;
+        private const float InitializationDelay = 1f;
+
         private void Awake()
         {
             Debug.Log("Старт проекта, сетап настроек");
@@ -32,7 +37,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
         private void SetupAppSettings()
         {
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = TargetFrameRate;
         }
 
         private IEnumerator Initialize(DIContainer container)
@@ -56,7 +61,14 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             else
                 playerDataProvider.Reset();
 
-            yield return new WaitForSeconds(1f);
+            PermanentUpgradesService upgrades = container.Resolve<PermanentUpgradesService>();
+            PurchaseSaveCoordinator coordinator = container.Resolve<PurchaseSaveCoordinator>();
+            upgrades.SaveMigration();
+
+            while (coordinator.IsBusy)
+                yield return null;
+
+            yield return new WaitForSeconds(InitializationDelay);
 
             Debug.Log("Завершается инициализация сервисов");
 

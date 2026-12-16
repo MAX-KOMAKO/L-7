@@ -10,6 +10,8 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
 {
     public class MainMenuContextRegistrations
     {
+        private const string MainMenuUIRootPath = "UI/MainMenu/MainMenuUIRoot";
+
         public static void Process(DIContainer container, bool useLegacyMenu)
         {
             container.RegisterAsSingle(CreateMainMenuUIRoot).NonLazy();
@@ -39,48 +41,48 @@ namespace Assets._Project.Develop.Runtime.Meta.Infrastructure
             return container.Resolve<MainMenuPresentersFactory>().CreateL7MainMenu(view);
         }
 
-        private static MainMenuPopupService CreateMainMenuPopupService(DIContainer c)
+        private static MainMenuPopupService CreateMainMenuPopupService(DIContainer container)
         {
             return new MainMenuPopupService(
-                c.Resolve<ViewsFactory>(),
-                c.Resolve<ProjectPresentersFactory>(),
-                c.Resolve<MainMenuUIRoot>());
+                container.Resolve<ViewsFactory>(),
+                container.Resolve<ProjectPresentersFactory>(),
+                container.Resolve<MainMenuUIRoot>());
         }
 
-        private static MainMenuPopupService CreateL7MainMenuPopupService(DIContainer c)
+        private static MainMenuPopupService CreateL7MainMenuPopupService(DIContainer container)
         {
             return new MainMenuPopupService(
-                c.Resolve<ViewsFactory>(),
-                c.Resolve<ProjectPresentersFactory>(),
-                c.Resolve<MainMenuUIRoot>(),
-                c.Resolve<MainMenuPresentersFactory>(),
-                c.Resolve<IAudioPlayer>());
+                container.Resolve<ViewsFactory>(),
+                container.Resolve<ProjectPresentersFactory>(),
+                container.Resolve<MainMenuUIRoot>(),
+                container.Resolve<MainMenuPresentersFactory>(),
+                container.Resolve<IAudioPlayer>());
         }
 
-        private static MainMenuUIRoot CreateMainMenuUIRoot(DIContainer c)
+        private static MainMenuUIRoot CreateMainMenuUIRoot(DIContainer container)
         {
-            ResourcesAssetsLoader resourcesAssetsLoader = c.Resolve<ResourcesAssetsLoader>();
+            ResourcesAssetsLoader resourcesAssetsLoader = container.Resolve<ResourcesAssetsLoader>();
 
             MainMenuUIRoot mainMenuUIRootPrefab = resourcesAssetsLoader
-                .Load<MainMenuUIRoot>("UI/MainMenu/MainMenuUIRoot");
+                .Load<MainMenuUIRoot>(MainMenuUIRootPath);
 
             return Object.Instantiate(mainMenuUIRootPrefab);
         }
 
-        private static MainMenuPresentersFactory CreateMainMenuPresentersFactory(DIContainer c)
+        private static MainMenuPresentersFactory CreateMainMenuPresentersFactory(DIContainer container)
         {
-            return new MainMenuPresentersFactory(c);
+            return new MainMenuPresentersFactory(container);
         }
 
-        private static MainMenuScreenPresenter CreateMainMenuScreenPresenter(DIContainer c)
+        private static MainMenuScreenPresenter CreateMainMenuScreenPresenter(DIContainer container)
         {
-            MainMenuUIRoot uiRoot = c.Resolve<MainMenuUIRoot>();
+            MainMenuUIRoot uiRoot = container.Resolve<MainMenuUIRoot>();
 
-            MainMenuScreenView view = c
+            MainMenuScreenView view = container
                 .Resolve<ViewsFactory>()
                 .Create<MainMenuScreenView>(ViewIDs.MainMenuScreen, uiRoot.HUDLayer);
 
-            MainMenuScreenPresenter presenter = c
+            MainMenuScreenPresenter presenter = container
                 .Resolve<MainMenuPresentersFactory>()
                 .CreateMainMenuScreen(view);
 

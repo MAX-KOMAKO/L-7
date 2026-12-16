@@ -17,6 +17,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
         private readonly EntitiesLifeContext _entitiesLifeContext;
         private readonly Buffer<Collider> _colliders = new(InitialCapacity);
         private readonly HashSet<Entity> _seenTargets = new();
+        private bool _isSearching;
 
         public AreaTargetsFinder(CollidersRegistryService collidersRegistry, EntitiesLifeContext entitiesLifeContext)
         {
@@ -24,8 +25,13 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
             _entitiesLifeContext = entitiesLifeContext ?? throw new ArgumentNullException(nameof(entitiesLifeContext));
         }
 
-        public void FindTargets(Entity source, Vector3 center, float radius, LayerMask mask, List<Entity> results)
+        public void FindTargets(
+            Entity source, Vector3 center, float radius, LayerMask mask, List<Entity> results,
+            Func<Entity, bool> targetFilter = null)
         {
+            if (_isSearching)
+                throw new InvalidOperationException("Area target search cannot be nested.");
+
             if (results == null)
             {
                 throw new ArgumentNullException(nameof(results));
@@ -33,7 +39,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
 
             results.Clear();
 
-            if (TryGetSourceTeam(source, out Teams sourceTeam) == false)
+            if (HasValidSource(source) == false)
             {
                 throw new ArgumentException("Source must be initialized, registered and have a team.", nameof(source));
             }
@@ -48,6 +54,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                 throw new ArgumentOutOfRangeException(nameof(radius), "Radius must be finite and positive.");
             }
 
+            _isSearching = true;
+
             try
             {
                 CollectColliders(center, radius, mask);
@@ -56,22 +64,33 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
                 {
                     Entity target = _collidersRegistry.GetBy(_colliders.Items[index]);
 
-                    if (target != null && _seenTargets.Add(target) && IsValidTarget(source, sourceTeam, target))
+                    if (target != null && _seenTargets.Add(target) && IsValidTargetFromRegisteredSource(source, target, targetFilter))
                     {
                         results.Add(target);
                     }
                 }
+            }
+            catch
+            {
+                results.Clear();
+                throw;
             }
             finally
             {
                 Array.Clear(_colliders.Items, 0, _colliders.Count);
                 _colliders.Count = 0;
                 _seenTargets.Clear();
+                _isSearching = false;
             }
         }
 
-        public bool IsValidTarget(Entity source, Entity target)
-            => TryGetSourceTeam(source, out Teams sourceTeam) && IsValidTarget(source, sourceTeam, target);
+        public bool IsValidTarget(Entity source, Entity target, Func<Entity, bool> targetFilter = null)
+            => EntitiesHelper.IsRegistered(source, _entitiesLifeContext)
+                && IsValidTargetFromRegisteredSource(source, target, targetFilter);
+
+        private bool IsValidTargetFromRegisteredSource(Entity source, Entity target, Func<Entity, bool> targetFilter)
+            => EntitiesHelper.IsDamageableTargetFromRegisteredSource(source, target, _entitiesLifeContext)
+                && (targetFilter == null || targetFilter.Invoke(target));
 
         private void CollectColliders(Vector3 center, float radius, LayerMask mask)
         {
@@ -95,48 +114,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.AreaDamageFeature
             }
         }
 
-        private bool TryGetSourceTeam(Entity source, out Teams team)
-        {
-            team = default;
-
-            if (IsRegistered(source) == false || source.TryGetTeam(out ReactiveVariable<Teams> sourceTeam) == false
-                || sourceTeam == null)
-            {
-                return false;
-            }
-
-            team = sourceTeam.Value;
-            return true;
-        }
-
-        private bool IsValidTarget(Entity source, Teams sourceTeam, Entity target)
-            => target != source
-                && sourceTeam != Teams.Enemies
-                && IsRegistered(target)
-                && target.TryGetTeam(out ReactiveVariable<Teams> targetTeam)
-                && targetTeam != null && targetTeam.Value == Teams.Enemies
-                && target.TryGetTakeDamageRequest(out ReactiveEvent<float> request) && request != null
-                && target.TryGetCanApplyDamage(out var permission) && permission != null
-                && permission.Evaluate();
-
-        private bool IsRegistered(Entity entity)
-        {
-            if (entity == null || entity.IsInit == false)
-            {
-                return false;
-            }
-
-            IReadOnlyList<Entity> entities = _entitiesLifeContext.Entities;
-
-            for (int index = 0; index < entities.Count; index++)
-            {
-                if (entities[index] == entity)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private bool HasValidSource(Entity source)
+            => EntitiesHelper.IsRegistered(source, _entitiesLifeContext)
+                && source.TryGetTeam(out ReactiveVariable<Teams> team) && team != null;
     }
 }

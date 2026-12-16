@@ -31,7 +31,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
 
             _currentTime.Value -= deltaTime;
 
-            if (CooldownIsOver())
+            if (IsDeathProcessTimeOver())
                 _inDeathProcess.Value = false;
         }
 
@@ -49,6 +49,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.LifeCycle
             }
         }
 
-        private bool CooldownIsOver() => _currentTime.Value <= 0;
+        private bool IsDeathProcessTimeOver() => _currentTime.Value <= 0;
     }
 }

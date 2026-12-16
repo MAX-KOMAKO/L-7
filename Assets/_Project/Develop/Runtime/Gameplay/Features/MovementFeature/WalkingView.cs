@@ -9,7 +9,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.MovementFeature
     [RequireComponent(typeof(Animator))]
     public class WalkingView : EntityView
     {
-        private static readonly int ParameterKey = Animator.StringToHash("IsWalking");
+        private static readonly int IsWalkingHash = Animator.StringToHash("IsWalking");
 
         [SerializeField] private Animator _animator;
 
@@ -28,7 +28,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.MovementFeature
 
             IReadOnlyVariable<bool> value = entity.IsMoving;
             _subscription = value.Subscribe(OnValueChanged);
-            _animator.SetBool(ParameterKey, value.Value);
+            _animator.SetBool(IsWalkingHash, value.Value);
         }
 
         protected override void OnCleanup()
@@ -38,6 +38,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.MovementFeature
         }
 
         private void OnValueChanged(bool oldValue, bool newValue)
-            => ApplyVisual(() => _animator.SetBool(ParameterKey, newValue));
+            => ApplyVisual(() => _animator.SetBool(IsWalkingHash, newValue));
     }
 }
