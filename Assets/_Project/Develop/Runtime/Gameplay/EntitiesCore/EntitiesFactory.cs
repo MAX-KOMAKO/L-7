@@ -67,17 +67,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 throw new ArgumentNullException(nameof(explosionConfig));
             }
 
-            if (float.IsFinite(position.x) == false || float.IsFinite(position.y) == false || float.IsFinite(position.z) == false)
-            {
-                throw new ArgumentOutOfRangeException(nameof(position), "Building position must be finite.");
-            }
-
             float health = levelConfig.BuildingMaxHealth;
-
-            if (float.IsFinite(health) == false || health <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(levelConfig), "Building health must be finite and positive.");
-            }
 
             if (float.IsFinite(explosionConfig.Damage) == false || explosionConfig.Damage < 0
                 || float.IsFinite(explosionConfig.Radius) == false || explosionConfig.Radius <= 0)
@@ -171,10 +161,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddInAttackCooldown();
 
             ICompositeCondition canMove = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             ICompositeCondition canRotate = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             ICompositeCondition mustDie = new CompositeCondition()
                 .Add(new FuncCondition(() => entity.CurrentHealth.Value <= 0));
@@ -184,16 +174,16 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .Add(new FuncCondition(() => entity.InDeathProcess.Value == false));
 
             ICompositeCondition canApplyDamage = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             ICompositeCondition canStartAttack = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false))
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0))
                 .Add(new FuncCondition(() => entity.InAttackProcess.Value == false))
                 .Add(new FuncCondition(() => entity.IsMoving.Value == false))
                 .Add(new FuncCondition(() => entity.InAttackCooldown.Value == false));
 
             ICompositeCondition mustCancelAttack = new CompositeCondition(LogicOperations.Or)
-                .Add(new FuncCondition(() => entity.IsDead.Value))
+                .Add(new FuncCondition(() => entity.IsDead.Value || entity.CurrentHealth.Value <= 0))
                 .Add(new FuncCondition(() => entity.IsMoving.Value));
 
             entity
@@ -491,10 +481,10 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddBodyContactDamage(new ReactiveVariable<float>(config.BodyContactDamage));
 
             ICompositeCondition canMove = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             ICompositeCondition canRotate = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             ICompositeCondition mustDie = new CompositeCondition()
                 .Add(new FuncCondition(() => entity.CurrentHealth.Value <= 0));
@@ -504,7 +494,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .Add(new FuncCondition(() => entity.InDeathProcess.Value == false));
 
             ICompositeCondition canApplyDamage = new CompositeCondition()
-                .Add(new FuncCondition(() => entity.IsDead.Value == false));
+                .Add(new FuncCondition(() => entity.IsDead.Value == false && entity.CurrentHealth.Value > 0));
 
             entity
                 .AddCanMove(canMove)
@@ -518,7 +508,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.EntitiesCore
                 .AddSystem(new RigidbodyRotationSystem())
                 .AddSystem(new BodyContactsDetectingSystem())
                 .AddSystem(new BodyContactsEntitiesFilterSystem(_collidersRegistryService))
-                .AddSystem(new DealDamageOnContactSystem())
+                .AddSystem(new DealDamageOnContactSystem(() => entity.CurrentHealth.Value > 0))
                 .AddSystem(new ApplyDamageSystem())
                 .AddSystem(new DeathSystem())
                 .AddSystem(new DisableCollidersOnDeathSystem())

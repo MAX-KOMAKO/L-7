@@ -52,8 +52,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
                 throw new InvalidOperationException("A wave can only start once.");
             }
 
-            _level.ValidateForWaves();
-
             if (IsBuildingAlive() == false)
             {
                 throw new InvalidOperationException("A living building is required to start a wave.");

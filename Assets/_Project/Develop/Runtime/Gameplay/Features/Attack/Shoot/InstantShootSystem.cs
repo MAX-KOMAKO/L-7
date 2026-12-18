@@ -38,6 +38,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Attack.Shoot
 
         private void OnAttackDelayEnd()
         {
+            if (_entity.IsDead.Value || _entity.CurrentHealth.Value <= 0)
+                return;
+
             _entitiesFactory.CreateProjectile(_shootPoint.position, _shootPoint.forward, _damage.Value, _entity);
         }
 

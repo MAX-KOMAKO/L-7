@@ -42,13 +42,6 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
             _fieldHalfExtents = level.FieldHalfExtents;
             _buildingExclusionRadius = level.BuildingExclusionRadius;
 
-            if (IsPositiveFinite(_fieldHalfExtents.x) == false || IsPositiveFinite(_fieldHalfExtents.y) == false
-                || IsPositiveFinite(_buildingExclusionRadius) == false
-                || _buildingExclusionRadius > Mathf.Min(_fieldHalfExtents.x, _fieldHalfExtents.y))
-            {
-                throw new ArgumentException("Level has invalid placement bounds.", nameof(level));
-            }
-
             if (strategies == null || strategies.Count == 0)
                 throw new ArgumentException("Placement requires at least one strategy.", nameof(strategies));
 
@@ -186,7 +179,5 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
                 && Mathf.Abs(offset.y) <= _fieldHalfExtents.y
                 && offset.sqrMagnitude >= _buildingExclusionRadius * _buildingExclusionRadius;
         }
-
-        private static bool IsPositiveFinite(float value) => float.IsFinite(value) && value > 0;
     }
 }

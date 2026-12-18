@@ -5,16 +5,23 @@ using Assets._Project.Develop.Runtime.Gameplay.Features.TeamsFeature;
 using Assets._Project.Develop.Runtime.Utilities;
 using Assets._Project.Develop.Runtime.Utilities.Reactive;
 using System.Collections.Generic;
+using System;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.Features.ContactTakeDamage
 {
     public class DealDamageOnContactSystem : IInitializableSystem, IUpdatableSystem
     {
+        private readonly Func<bool> _canDealDamage;
         private Entity _entity;
         private Buffer<Entity> _contacts;
         private ReactiveVariable<float> _damage;
 
         private List<Entity> _processedEntities;
+
+        public DealDamageOnContactSystem(Func<bool> canDealDamage = null)
+        {
+            _canDealDamage = canDealDamage;
+        }
 
         public void OnInit(Entity entity)
         {
@@ -27,6 +34,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.ContactTakeDamage
 
         public void OnUpdate(float deltaTime)
         {
+            if (_entity.IsDead.Value || (_canDealDamage != null && _canDealDamage() == false))
+                return;
+
             for (int i = 0; i < _contacts.Count; i++)
             {
                 Entity contactEntity = _contacts.Items[i];

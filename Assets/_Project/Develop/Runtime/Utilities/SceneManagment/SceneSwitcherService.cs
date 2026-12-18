@@ -16,6 +16,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.SceneManagment
 
         private DIContainer _currentSceneContainer;
         private SceneBootstrap _currentBootstrap;
+        private bool _isSwitching;
 
         public SceneSwitcherService(
             SceneLoaderService sceneLoaderService, 
@@ -29,35 +30,46 @@ namespace Assets._Project.Develop.Runtime.Utilities.SceneManagment
 
         public IEnumerator ProcessSwitchTo(string sceneName, IInputSceneArgs sceneArgs = null)
         {
-            _loadingScreen.Show();
+            if (_isSwitching)
+                yield break;
 
-            if (_currentBootstrap != null)
+            _isSwitching = true;
+            try
             {
-                _currentBootstrap.Shutdown();
+                _loadingScreen.Show();
+
+                if (_currentBootstrap != null)
+                {
+                    _currentBootstrap.Shutdown();
+                }
+
+                _currentSceneContainer?.Dispose();
+
+                yield return _sceneLoaderService.LoadAsync(Scenes.Empty);
+                yield return _sceneLoaderService.LoadAsync(sceneName);
+
+                SceneBootstrap sceneBootstrap = Object.FindObjectOfType<SceneBootstrap>();
+
+                if (sceneBootstrap == null)
+                    throw new NullReferenceException(nameof(sceneBootstrap) + " not found");
+
+                _currentBootstrap = sceneBootstrap;
+                _currentSceneContainer = new DIContainer(_projectContainer);
+
+                sceneBootstrap.ProcessRegistrations(_currentSceneContainer, sceneArgs);
+
+                _currentSceneContainer.Initialize();
+
+                yield return sceneBootstrap.Initialize();
+
+                _loadingScreen.Hide();
+
+                sceneBootstrap.Run();
             }
-
-            _currentSceneContainer?.Dispose();
-
-            yield return _sceneLoaderService.LoadAsync(Scenes.Empty);
-            yield return _sceneLoaderService.LoadAsync(sceneName);
-
-            SceneBootstrap sceneBootstrap = Object.FindObjectOfType<SceneBootstrap>();
-
-            if (sceneBootstrap == null)
-                throw new NullReferenceException(nameof(sceneBootstrap) + " not found");
-
-            _currentBootstrap = sceneBootstrap;
-            _currentSceneContainer = new DIContainer(_projectContainer);
-
-            sceneBootstrap.ProcessRegistrations(_currentSceneContainer, sceneArgs);
-
-            _currentSceneContainer.Initialize();
-
-            yield return sceneBootstrap.Initialize();
-
-            _loadingScreen.Hide();
-
-            sceneBootstrap.Run();
+            finally
+            {
+                _isSwitching = false;
+            }
         }
     }
 }

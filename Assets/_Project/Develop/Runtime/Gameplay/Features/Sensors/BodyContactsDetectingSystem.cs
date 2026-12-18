@@ -22,10 +22,20 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Sensors
 
         public void OnUpdate(float deltaTime)
         {
+            Transform bodyTransform = _body.transform;
+            Vector3 scale = bodyTransform.lossyScale;
+            scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            int axis = _body.direction;
+            Vector3 localAxis = axis == 0 ? Vector3.right : axis == 1 ? Vector3.up : Vector3.forward;
+            float radius = _body.radius * Mathf.Max(scale[(axis + 1) % 3], scale[(axis + 2) % 3]);
+            float halfSegment = Mathf.Max(0, _body.height * scale[axis] * 0.5f - radius);
+            Vector3 center = bodyTransform.TransformPoint(_body.center);
+            Vector3 offset = bodyTransform.TransformDirection(localAxis) * halfSegment;
+
             _contacts.Count = Physics.OverlapCapsuleNonAlloc(
-                _body.bounds.min,
-                _body.bounds.max,
-                _body.radius,
+                center - offset,
+                center + offset,
+                radius,
                 _contacts.Items,
                 _mask,
                 QueryTriggerInteraction.Ignore);

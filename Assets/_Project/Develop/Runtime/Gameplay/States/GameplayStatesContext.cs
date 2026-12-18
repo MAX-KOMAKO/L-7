@@ -8,6 +8,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         private readonly GameplayStateMachine _gameplayStateMachine;
 
         private bool _isRunning;
+        private bool _hasStopped;
 
         public GameplayStatesContext(GameplayStateMachine gameplayStateMachine, ReactiveVariable<bool> resting = null)
         {
@@ -25,6 +26,12 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
         public void Run()
         {
+            if (_hasStopped)
+                throw new InvalidOperationException("A stopped gameplay context cannot be restarted.");
+
+            if (_isRunning)
+                return;
+
             _isRunning = true;
             _gameplayStateMachine.Enter();
         }
@@ -37,6 +44,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
             }
 
             _isRunning = false;
+            _hasStopped = true;
             _gameplayStateMachine.Exit();
         }
 

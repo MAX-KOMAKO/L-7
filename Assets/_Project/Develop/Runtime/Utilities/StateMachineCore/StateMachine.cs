@@ -76,14 +76,12 @@ namespace Assets._Project.Develop.Runtime.Utilities.StateMachineCore
 
         public override void Enter()
         {
+            if (_isRunning)
+                return;
+
             base.Enter();
-
             _isRunning = true;
-
-            if (_currentState == null)
-            {
-                SwitchState(_states[0]);
-            }
+            SwitchState(_states[0]);
         }
 
         public override void Exit()
@@ -96,6 +94,7 @@ namespace Assets._Project.Develop.Runtime.Utilities.StateMachineCore
             _isRunning = false;
             base.Exit();
             _currentState?.State.Exit();
+            _currentState = null;
         }
 
         private void SwitchState(StateNode<TState> nextState)
