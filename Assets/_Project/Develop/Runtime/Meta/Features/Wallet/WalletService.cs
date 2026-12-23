@@ -55,6 +55,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
                 return false;
 
             AddToCurrency(_currencies[type], amount);
+
             return true;
         }
 
@@ -71,6 +72,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
 
             ReactiveVariable<int> currency = _currencies[type];
             currency.SetValueSafely(currency.Value - amount, Debug.LogException);
+
             return true;
         }
 
@@ -109,6 +111,12 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.Wallet
                 else
                     data.WalletData.Add(currency.Key, currency.Value.Value);
             }
+        }
+
+        internal void RestoreRunBalances(PlayerData snapshot)
+        {
+            foreach (KeyValuePair<CurrencyTypes, int> currency in snapshot.WalletData)
+                _currencies[currency.Key].SetValueSafely(currency.Value, Debug.LogException);
         }
 
         private void AddToCurrency(ReactiveVariable<int> currency, int amount)

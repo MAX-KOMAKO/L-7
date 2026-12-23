@@ -21,6 +21,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
     public class GameplayBootstrap : SceneBootstrap
     {
         [SerializeField] private Transform _hudLayer;
+        [SerializeField] private Transform _popupsLayer;
 
         private DIContainer _container;
         private GameplayInputArgs _inputArgs;
@@ -30,6 +31,8 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
         private IInputService _input;
         private IPauseService _pause;
         private GameResultService _result;
+        private GameplayRunExitService _exit;
+        private GameplayPopupService _popups;
         private StageProviderService _stages;
         private L7GameplayHudPresenter _hudPresenter;
 
@@ -45,13 +48,14 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             _container = container;
             _inputArgs = gameplayInputArgs;
-            GameplayContextRegistrations.Process(container, gameplayInputArgs);
+            GameplayContextRegistrations.Process(container, gameplayInputArgs, _popupsLayer);
         }
 
         public override IEnumerator Initialize()
         {
             _entitiesLifeContext = _container.Resolve<EntitiesLifeContext>();
             _brainsContext = _container.Resolve<AIBrainsContext>();
+
             if (_inputArgs.Level != null)
                 _container.Resolve<RunBonusesSnapshot>();
 
@@ -59,13 +63,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             if (_inputArgs.Level != null)
             {
-                if (_hudLayer == null)
-                    throw new InvalidOperationException("L7 gameplay requires a HUD layer.");
+                if (_hudLayer == null || _popupsLayer == null)
+                    throw new InvalidOperationException("L7 gameplay requires HUD and popups layers.");
 
                 _input = _container.Resolve<IInputService>();
                 _input.IsEnabled = false;
                 _pause = _container.Resolve<IPauseService>();
                 _result = _container.Resolve<GameResultService>();
+                _exit = _container.Resolve<GameplayRunExitService>();
+                _popups = _container.Resolve<GameplayPopupService>();
                 _stages = _container.Resolve<StageProviderService>();
                 Entity building = _container.Resolve<BuildingFactory>().Create(Vector3.zero, _inputArgs.Level);
 
@@ -110,6 +116,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
             _isShutdown = true;
             _isRunning = false;
+
             try
             {
                 _hudPresenter?.Dispose();
@@ -129,6 +136,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             finally
             {
                 _pause?.Unpause();
+
                 if (_input != null)
                     _input.IsEnabled = false;
             }
@@ -186,6 +194,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 if (_pause != null && _pause.IsPaused)
                 {
                     _entitiesLifeContext.ProcessReleaseRequests();
+
                     return;
                 }
 
@@ -211,6 +220,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             _isRunning = false;
             _pause.Pause();
             Debug.LogException(exception);
+
             try
             {
                 _gameplayStatesContext.Stop();
@@ -221,10 +231,20 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             }
             finally
             {
-                StageProcessState.CleanupWaveScoped(_entitiesLifeContext);
-                _entitiesLifeContext.ProcessReleaseRequests();
+                try
+                {
+                    StageProcessState.CleanupWaveScoped(_entitiesLifeContext);
+                    _entitiesLifeContext.ProcessReleaseRequests();
+                }
+                catch (Exception cleanupException)
+                {
+                    Debug.LogException(cleanupException);
+                }
+
                 _pause.Pause();
                 _result.Abort();
+                _exit.BeginResultSave();
+                _popups.OpenResultPopup();
             }
         }
     }

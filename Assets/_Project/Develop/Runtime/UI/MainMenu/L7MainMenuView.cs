@@ -1,3 +1,4 @@
+using UnityEngine.Localization.Settings;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.UI.Core;
 using System;
@@ -7,11 +8,8 @@ using UnityEngine.UI;
 
 namespace Assets._Project.Develop.Runtime.UI.MainMenu
 {
-    public class L7MainMenuView : MonoBehaviour, IView, ILocalizedView
+    public class L7MainMenuView : MonoBehaviour, IView
     {
-        private LocalizationService _localization;
-        public void InitializeLocalization(LocalizationService localization) => _localization = localization;
-
         public event Action PlayRequested;
         public event Action HowToPlayRequested;
         public event Action ExitRequested;
@@ -35,8 +33,10 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         private void OnEnable()
         {
             _play.onClick.AddListener(OnPlay);
+
             if (_settings != null) _settings.onClick.AddListener(OnSettings);
             _exit.onClick.AddListener(OnExit);
+
             if (_upgrades != null)
                 _upgrades.onClick.AddListener(OnUpgrades);
 
@@ -50,8 +50,10 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         private void OnDisable()
         {
             _play.onClick.RemoveListener(OnPlay);
+
             if (_settings != null) _settings.onClick.RemoveListener(OnSettings);
             _exit.onClick.RemoveListener(OnExit);
+
             if (_upgrades != null)
                 _upgrades.onClick.RemoveListener(OnUpgrades);
 
@@ -68,16 +70,19 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 throw new InvalidOperationException("Main menu requires both shop buttons, diamonds and save warning references.");
         }
 
-        public void ShowDiamonds(int amount) => _diamonds.text = _localization.Text($"Алмазы: {amount}", $"Diamonds: {amount}");
+        public void ShowDiamonds(int amount) => _diamonds.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.DiamondBalance, new object[] { amount });
+
         public void ShowSaveWarning(string warning) => _saveWarning.text = warning;
+
         public void SetUpgradesEnabled(bool enabled) => _upgrades.interactable = enabled;
+
         public void SetDiamondShopEnabled(bool enabled) => _diamondShop.interactable = enabled;
 
-        public void ShowGold(int amount) => _gold.text = _localization.Text($"Золото: {amount}", $"Gold: {amount}");
+        public void ShowGold(int amount) => _gold.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.GoldBalance, new object[] { amount });
 
-        public void ShowWins(int amount) => _wins.text = _localization.Text($"Победы: {amount}", $"Wins: {amount}");
+        public void ShowWins(int amount) => _wins.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.Wins, new object[] { amount });
 
-        public void ShowDefeats(int amount) => _defeats.text = _localization.Text($"Поражения: {amount}", $"Defeats: {amount}");
+        public void ShowDefeats(int amount) => _defeats.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.Defeats, new object[] { amount });
 
         public void SetPlayEnabled(bool enabled) => _play.interactable = enabled;
 

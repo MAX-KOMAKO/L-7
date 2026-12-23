@@ -1,0 +1,70 @@
+namespace Assets._Project.Develop.Runtime.Utilities.Settings
+{
+    public static class LocalizationKeys
+    {
+        public const string Table = "L7";
+        public const string Active = nameof(Active);
+        public const string BalanceLimitReached = nameof(BalanceLimitReached);
+        public const string BlastBoost = nameof(BlastBoost);
+        public const string BuyChargeGems = nameof(BuyChargeGems);
+        public const string UnsavedExitConfirmation = nameof(UnsavedExitConfirmation);
+        public const string CouldNotSaveSettingsPleaseRetry = nameof(CouldNotSaveSettingsPleaseRetry);
+        public const string EmergencySaveFailed = nameof(EmergencySaveFailed);
+        public const string SpendingSaveFailed = nameof(SpendingSaveFailed);
+        public const string ResultSaveFailed = nameof(ResultSaveFailed);
+        public const string DamagePercent = nameof(DamagePercent);
+        public const string BlastDamagePercent = nameof(BlastDamagePercent);
+        public const string FirstEnemiesDamageDescription = nameof(FirstEnemiesDamageDescription);
+        public const string Defeat = nameof(Defeat);
+        public const string Defeats = nameof(Defeats);
+        public const string DiamondBalance = nameof(DiamondBalance);
+        public const string Enemies = nameof(Enemies);
+        public const string Exit = nameof(Exit);
+        public const string ExitWithoutSaving = nameof(ExitWithoutSaving);
+        public const string FirstStrike = nameof(FirstStrike);
+        public const string GameErrorBattleStopped = nameof(GameErrorBattleStopped);
+        public const string PlacementGoldCost = nameof(PlacementGoldCost);
+        public const string GoldBalance = nameof(GoldBalance);
+        public const string WaveHealDescription = nameof(WaveHealDescription);
+        public const string HealPercent = nameof(HealPercent);
+        public const string HowToPlayInstructions = nameof(HowToPlayInstructions);
+        public const string IncreasesClickBlastDamage = nameof(IncreasesClickBlastDamage);
+        public const string Leave = nameof(Leave);
+        public const string CampaignLevelMultiplier = nameof(CampaignLevelMultiplier);
+        public const string LevelNumber = nameof(LevelNumber);
+        public const string Next = nameof(Next);
+        public const string NextUpgradeEffect = nameof(NextUpgradeEffect);
+        public const string NoCharges = nameof(NoCharges);
+        public const string NotOwned = nameof(NotOwned);
+        public const string CompletedWavesProgress = nameof(CompletedWavesProgress);
+        public const string Payment = nameof(Payment);
+        public const string Power = nameof(Power);
+        public const string RestTime = nameof(RestTime);
+        public const string PurchaseAlreadyProcessed = nameof(PurchaseAlreadyProcessed);
+        public const string PurchaseFailed = nameof(PurchaseFailed);
+        public const string PurchaseInProgress = nameof(PurchaseInProgress);
+        public const string PurchaseSuccessfulDiamondsReceived = nameof(PurchaseSuccessfulDiamondsReceived);
+        public const string RequiresLevel1 = nameof(RequiresLevel1);
+        public const string Restart = nameof(Restart);
+        public const string Restoration = nameof(Restoration);
+        public const string RetrySave = nameof(RetrySave);
+        public const string ReturningToLevelSelection = nameof(ReturningToLevelSelection);
+        public const string SaveFailedOpenEitherShopToRetry = nameof(SaveFailedOpenEitherShopToRetry);
+        public const string SaveFailedRetrySaving = nameof(SaveFailedRetrySaving);
+        public const string SaveFailedRetrySavingChanges = nameof(SaveFailedRetrySavingChanges);
+        public const string ShopSaving = nameof(ShopSaving);
+        public const string SavingResult = nameof(SavingResult);
+        public const string SavingSpending = nameof(SavingSpending);
+        public const string ProfileSaving = nameof(ProfileSaving);
+        public const string SimulatedPayment = nameof(SimulatedPayment);
+        public const string SimulatedPaymentDeclined = nameof(SimulatedPaymentDeclined);
+        public const string StockFull = nameof(StockFull);
+        public const string TheTowerSurvivedAllWavesDefeated = nameof(TheTowerSurvivedAllWavesDefeated);
+        public const string TheTowerWasDestroyedTryAgain = nameof(TheTowerWasDestroyedTryAgain);
+        public const string TowerHealth = nameof(TowerHealth);
+        public const string UpgradeGems = nameof(UpgradeGems);
+        public const string Victory = nameof(Victory);
+        public const string Wave = nameof(Wave);
+        public const string Wins = nameof(Wins);
+    }
+}

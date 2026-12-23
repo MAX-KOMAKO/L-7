@@ -1,7 +1,7 @@
 {
   "WalletData": {
-    "Gold": 40,
-    "Diamond": 9700
+    "Gold": 42,
+    "Diamond": 10853
   },
   "CompletedLevels": [
     1
@@ -14,15 +14,15 @@
     "5": 1,
     "6": 0
   },
-  "WinsCount": 58,
-  "DefeatsCount": 39,
+  "WinsCount": 59,
+  "DefeatsCount": 40,
   "PermanentUpgradeLevels": {
     "WaveHeal": 3,
     "FirstEnemiesDamage": 3,
     "ClickDamage": 3
   },
   "PermanentUpgradeCharges": {
-    "WaveHeal": 37,
+    "WaveHeal": 35,
     "FirstEnemiesDamage": 0,
     "ClickDamage": 0
   }

@@ -14,7 +14,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
     public class PlacementService
     {
         private readonly BuildingHolderService _buildingHolder;
-        private readonly Dictionary<PlacementType, IPlacementStrategy> _strategies = new();
+        private readonly Dictionary<PlacementType, IPlacementAbility> _abilities = new();
         private readonly EntitiesLifeContext _entitiesLifeContext;
         private readonly ICondition _canPlace;
         private readonly ReactiveVariable<PlacementType> _selected;
@@ -27,7 +27,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
         private bool _isPlacing;
 
         public PlacementService(LevelConfig level, BuildingHolderService buildingHolder,
-            IReadOnlyList<IPlacementStrategy> strategies, PlacementType initialType, WalletService wallet,
+            IReadOnlyList<IPlacementAbility> abilities, PlacementType initialType, WalletService wallet,
             EntitiesLifeContext entitiesLifeContext, ICondition canPlace)
         {
             if (level == null)
@@ -42,18 +42,19 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
             _fieldHalfExtents = level.FieldHalfExtents;
             _buildingExclusionRadius = level.BuildingExclusionRadius;
 
-            if (strategies == null || strategies.Count == 0)
-                throw new ArgumentException("Placement requires at least one strategy.", nameof(strategies));
+            if (abilities == null || abilities.Count == 0)
+                throw new ArgumentException("Placement requires at least one ability.", nameof(abilities));
 
-            foreach (IPlacementStrategy strategy in strategies)
+            foreach (IPlacementAbility ability in abilities)
             {
-                if (strategy == null || strategy.Cost <= 0)
-                    throw new ArgumentException("Invalid placement strategy.", nameof(strategies));
+                if (ability == null || ability.Cost <= 0)
+                    throw new ArgumentException("Invalid placement ability.", nameof(abilities));
 
-                _strategies.Add(strategy.Type, strategy);
+                _abilities.Add(ability.Type, ability);
             }
 
-            GetStrategy(initialType);
+            GetAbility(initialType);
+
             _selected = new ReactiveVariable<PlacementType>(initialType);
         }
 
@@ -61,14 +62,15 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
 
         public IReadOnlyVariable<PlacementType> Selected => _selected;
 
-        public int GetCost(PlacementType type) => GetStrategy(type).Cost;
+        public int GetCost(PlacementType type) => GetAbility(type).Cost;
 
         public void Select(PlacementType type)
         {
             if (_isPlacing || _canPlace.Evaluate() == false)
                 return;
 
-            GetStrategy(type);
+            GetAbility(type);
+
             _selected.Value = type;
         }
 
@@ -97,40 +99,45 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
                 || building.CurrentHealth.Value <= 0)
                 return false;
 
-            IPlacementStrategy strategy = GetStrategy(_selected.Value);
-            int cost = strategy.Cost;
+            IPlacementAbility ability = GetAbility(_selected.Value);
+            int cost = ability.Cost;
 
-            if (IsPlacementAllowed(position, building.Transform.position) == false
-                || _wallet.HasEnoughCurrency(CurrencyTypes.Gold, cost) == false)
+            if (IsPlacementAllowed(position, building.Transform.position) == false)
                 return false;
 
-            Entity placed = strategy.Create(position);
-
-            if (TryPayForPlacement(strategy, placed, cost) == false)
+            if (_wallet.TrySpend(CurrencyTypes.Gold, cost) == false)
                 return false;
 
+            CreatePaidEntity(ability, position, cost);
             NotifyPlaced();
+
             return true;
         }
 
-        private bool TryPayForPlacement(IPlacementStrategy strategy, Entity entity, int cost)
+        private void CreatePaidEntity(IPlacementAbility ability, Vector3 position, int cost)
         {
-            bool paid = false;
+            Entity entity = null;
 
             try
             {
+                entity = ability.Create(position);
+
                 if (entity == null || entity.IsInit == false || _entitiesLifeContext.Entities.Contains(entity) == false)
-                    throw new InvalidOperationException("Placement strategy must create a registered and initialized entity.");
-
-                if (_canPlace.Evaluate())
-                    paid = _wallet.TrySpend(CurrencyTypes.Gold, cost);
-
-                return paid;
+                    throw new InvalidOperationException("Placement ability must create a registered and initialized entity.");
             }
-            finally
+            catch
             {
-                if (paid == false && entity != null)
-                    CancelPlacement(strategy, entity);
+                try
+                {
+                    if (entity != null)
+                        _entitiesLifeContext.Release(entity);
+                }
+                finally
+                {
+                    _wallet.Add(CurrencyTypes.Gold, cost);
+                }
+
+                throw;
             }
         }
 
@@ -146,24 +153,12 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.Placement
             }
         }
 
-        private IPlacementStrategy GetStrategy(PlacementType type)
+        private IPlacementAbility GetAbility(PlacementType type)
         {
-            if (_strategies.TryGetValue(type, out IPlacementStrategy strategy) == false)
+            if (_abilities.TryGetValue(type, out IPlacementAbility ability) == false)
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Placement type is not registered.");
 
-            return strategy;
-        }
-
-        private void CancelPlacement(IPlacementStrategy strategy, Entity entity)
-        {
-            try
-            {
-                strategy.Deactivate(entity);
-            }
-            finally
-            {
-                _entitiesLifeContext.Release(entity);
-            }
+            return ability;
         }
 
         private bool IsPlacementAllowed(Vector3 position, Vector3 buildingPosition)

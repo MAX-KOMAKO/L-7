@@ -1,3 +1,6 @@
+using UnityEngine.Localization.Settings;
+using UnityEngine;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.UI.Core;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
@@ -8,16 +11,14 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
     {
         private readonly SettingsPopupView _view;
         private readonly GamePreferences _preferences;
-        private readonly LocalizationService _localization;
+
         private bool _canSave;
         private bool _bound;
 
-        public SettingsPopupPresenter(SettingsPopupView view, GamePreferences preferences,
-            LocalizationService localization, ICoroutinesPerformer coroutines) : base(coroutines)
+        public SettingsPopupPresenter(SettingsPopupView view, GamePreferences preferences, ICoroutinesPerformer coroutines) : base(coroutines)
         {
             _view = view;
             _preferences = preferences;
-            _localization = localization;
         }
 
         protected override PopupViewBase PopupView => _view;
@@ -30,8 +31,10 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _view.SetAudioOptionsEnabled(_preferences.Current.Master);
             _view.ShowError(string.Empty);
             _view.SetSaveEnabled(false);
+
             _view.Bind();
             _bound = true;
+
             _view.SaveRequested += OnSave;
             _view.Changed += OnChanged;
         }
@@ -39,6 +42,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         protected override void OnPostShow()
         {
             base.OnPostShow();
+
             _canSave = true;
             _view.SetSaveEnabled(true);
         }
@@ -53,6 +57,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         public override void Dispose()
         {
             _canSave = false;
+
             if (_bound)
             {
                 _view.SaveRequested -= OnSave;
@@ -60,6 +65,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 _view.Unbind();
                 _bound = false;
             }
+
             base.Dispose();
         }
 
@@ -72,15 +78,28 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         private void OnSave()
         {
             if (_canSave == false) return;
+
             _canSave = false;
             _view.SetSaveEnabled(false);
-            if (_preferences.TrySave(_view.Draft))
+
+            Preferences draft = _view.Draft;
+            Locale locale = LocalizationSettings.AvailableLocales.GetLocale(new LocaleIdentifier(draft.English ? "en" : "ru"));
+
+            if (locale == null)
+                Debug.LogError("The selected L7 locale is not registered.");
+
+            if (locale != null && _preferences.TrySave(draft))
             {
+                if (LocalizationSettings.SelectedLocale != locale)
+                    LocalizationSettings.SelectedLocale = locale;
+
                 OnCloseRequest();
+
                 return;
             }
-            _view.ShowError(_localization.Text("Не удалось сохранить настройки. Повторите попытку.",
-                "Could not save settings. Please retry."));
+
+            _view.ShowError(LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.CouldNotSaveSettingsPleaseRetry));
+
             _canSave = true;
             _view.SetSaveEnabled(true);
         }

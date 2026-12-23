@@ -1,3 +1,5 @@
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Meta.Features.Purchases;
 using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
@@ -10,21 +12,19 @@ namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
 {
     public class PermanentUpgradesPopupPresenter : PopupPresenterBase
     {
-
         private readonly PermanentUpgradesPopupView _view;
-        private readonly LocalizationService _localization;
         private readonly PurchaseSaveCoordinator _purchaseCoordinator;
         private readonly IReadOnlyVariable<int> _diamonds;
         private readonly PermanentUpgradePresenter[] _cards;
+
         private IDisposable _purchaseSubscription;
         private IDisposable _balanceSubscription;
         private bool _canInteract;
 
         public PermanentUpgradesPopupPresenter(PermanentUpgradesPopupView view, PurchaseSaveCoordinator purchaseCoordinator,
-            WalletService wallet, ICoroutinesPerformer coroutines, PermanentUpgradePresenter[] cards, LocalizationService localization) : base(coroutines)
+            WalletService wallet, ICoroutinesPerformer coroutines, PermanentUpgradePresenter[] cards) : base(coroutines)
         {
             _view = view;
-            _localization = localization;
             _purchaseCoordinator = purchaseCoordinator;
             _diamonds = wallet.GetCurrency(CurrencyTypes.Diamond);
             _cards = cards;
@@ -32,28 +32,40 @@ namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
 
         protected override PopupViewBase PopupView => _view;
 
-        private string SavingMessage => _localization.Text("Сохранение…", "Saving…");
-        private string PurchasingMessage => _localization.Text("Выполняется покупка…", "Purchase in progress…");
-        private string SaveFailedMessage => _localization.Text("Не удалось сохранить. Повторите сохранение изменений.", "Save failed. Retry saving changes.");
+        private string SavingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.ProfileSaving);
+        private string PurchasingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.PurchaseInProgress);
+        private string SaveFailedMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.SaveFailedRetrySavingChanges);
 
         public override void Initialize()
         {
             base.Initialize();
+
             foreach (PermanentUpgradePresenter card in _cards)
                 card.Initialize();
 
             _view.RetryRequested += OnRetryRequested;
+
             _purchaseSubscription = _purchaseCoordinator.Changed.Subscribe(Refresh);
+
+            LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
+
             _balanceSubscription = _diamonds.Subscribe((_, _) => Refresh());
+
             Refresh();
         }
 
         public override void Dispose()
         {
             _canInteract = false;
+
             _view.RetryRequested -= OnRetryRequested;
+
             _purchaseSubscription?.Dispose();
+
+            LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
             _balanceSubscription?.Dispose();
+
             foreach (PermanentUpgradePresenter card in _cards)
                 card.Dispose();
 
@@ -82,6 +94,7 @@ namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
             bool canRetry = _purchaseCoordinator.HasPendingSave && _purchaseCoordinator.IsBusy == false;
             _view.SetRetryVisible(canRetry);
             _view.SetRetryEnabled(_canInteract && canRetry);
+
             foreach (PermanentUpgradePresenter card in _cards)
                 card.SetInteractionEnabled(_canInteract);
         }
@@ -91,5 +104,7 @@ namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
             if (_canInteract)
                 _purchaseCoordinator.TryRetrySave();
         }
+
+        private void OnSelectedLocaleChanged(Locale _) => Refresh();
     }
 }

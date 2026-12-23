@@ -1,3 +1,5 @@
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Meta.Features.LevelsProgression;
@@ -17,25 +19,26 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
         public event Action<LevelConfig> LevelSelected;
 
         private readonly LevelSelectView _view;
-        private readonly LocalizationService _localization;
         private readonly IAudioPlayer _audioPlayer;
+
         private int _selectedLevel;
+
         private readonly ViewsFactory _viewsFactory;
         private readonly LevelsListConfig _catalog;
         private readonly LevelsProgressionService _progression;
         private readonly PurchaseSaveCoordinator _purchaseCoordinator;
         private readonly IReadOnlyVariable<int> _diamonds;
         private readonly Action[] _cardHandlers = new Action[LevelsListConfig.CampaignLevelCount];
+
         private IDisposable _diamondsSubscription;
         private IDisposable _purchaseSubscription;
         private bool _isVisible;
         private bool _isDisposed;
 
         public LevelSelectPresenter(LevelSelectView view, ViewsFactory viewsFactory, LevelsListConfig catalog,
-            LevelsProgressionService progression, PurchaseSaveCoordinator purchaseCoordinator, WalletService wallet, IAudioPlayer audioPlayer, LocalizationService localization)
+            LevelsProgressionService progression, PurchaseSaveCoordinator purchaseCoordinator, WalletService wallet, IAudioPlayer audioPlayer)
         {
             _view = view;
-            _localization = localization;
             _audioPlayer = audioPlayer;
             _viewsFactory = viewsFactory;
             _catalog = catalog;
@@ -47,6 +50,7 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
         public void Initialize()
         {
             _view.ValidateReferences(LevelsListConfig.CampaignLevelCount, LevelsListConfig.CampaignWaveCount);
+
             _view.BackRequested += OnBackRequested;
 
             for (int i = 0; i < _view.Cards.Count; i++)
@@ -58,6 +62,9 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
 
             _diamondsSubscription = _diamonds.Subscribe((_, value) => RenderDiamonds(value));
             _purchaseSubscription = _purchaseCoordinator.Changed.Subscribe(RenderIfVisible);
+
+            LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
+
             Hide();
         }
 
@@ -85,8 +92,12 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
 
             _isDisposed = true;
             _isVisible = false;
+
             _diamondsSubscription?.Dispose();
             _purchaseSubscription?.Dispose();
+
+            LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
             _view.BackRequested -= OnBackRequested;
 
             for (int i = 0; i < _cardHandlers.Length; i++)
@@ -115,7 +126,7 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
                 int stars = _progression.GetCampaignBestStars(levelNumber);
                 bool unlocked = _progression.CanPlayCampaignLevel(levelNumber);
 
-                _view.Cards[i].Show(levelNumber.ToString(), _localization.Text($"Уровень {levelNumber}", $"Level {levelNumber}"), _localization.Text($"Противники ×{multiplier}", $"Enemies ×{multiplier}"), stars,
+                _view.Cards[i].Show(levelNumber.ToString(), LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.LevelNumber, new object[] { levelNumber }), LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.Enemies, new object[] { multiplier }), stars,
                     unlocked, unlocked && _purchaseCoordinator.CanStartRun && _selectedLevel == 0);
                 _view.Cards[i].SetSelected(_selectedLevel == levelNumber);
             }
@@ -154,5 +165,7 @@ namespace Assets._Project.Develop.Runtime.UI.LevelSelect
 
             LevelSelected?.Invoke(level);
         }
+
+        private void OnSelectedLocaleChanged(Locale _) => RenderIfVisible();
     }
 }

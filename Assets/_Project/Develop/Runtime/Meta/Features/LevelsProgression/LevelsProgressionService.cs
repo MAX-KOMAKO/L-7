@@ -37,6 +37,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.LevelsProgression
         public int GetCampaignBestStars(int levelNumber)
         {
             ValidateCampaignLevelNumber(levelNumber);
+
             return _campaignBestStars.TryGetValue(levelNumber, out int stars) ? stars : 0;
         }
 
@@ -61,6 +62,14 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.LevelsProgression
         {
             ValidateCampaignResult(levelNumber, stars);
             _campaignBestStars[levelNumber] = Math.Max(GetCampaignBestStars(levelNumber), stars);
+        }
+
+        internal void RestoreCampaignStars(PlayerData snapshot)
+        {
+            _campaignBestStars.Clear();
+
+            foreach (KeyValuePair<int, int> result in snapshot.CampaignBestStars)
+                _campaignBestStars.Add(result.Key, result.Value);
         }
 
         public void ReadFrom(PlayerData data)

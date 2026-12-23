@@ -52,15 +52,16 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
                 var wallet = _container.Resolve<WalletService>();
                 var purchases = _container.Resolve<PurchaseSaveCoordinator>();
                 var selector = new LevelSelectPresenter(selectorView, views, catalog,
-                    _container.Resolve<LevelsProgressionService>(), purchases, wallet, audioPlayer, _container.Resolve<LocalizationService>());
+                    _container.Resolve<LevelsProgressionService>(), purchases, wallet, audioPlayer);
 
                 return new L7MainMenuPresenter(view, selector, wallet, _container.Resolve<PlayerStatsService>(),
                     _container.Resolve<SceneSwitcherService>(), _container.Resolve<ICoroutinesPerformer>(),
-                    _container.Resolve<MainMenuPopupService>(), purchases, _container.Resolve<LocalizationService>());
+                    _container.Resolve<MainMenuPopupService>(), purchases);
             }
             catch
             {
                 views.Release(selectorView);
+
                 throw;
             }
         }
@@ -70,28 +71,29 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             PermanentUpgradesService upgrades = _container.Resolve<PermanentUpgradesService>();
             PermanentUpgradePresenter[] cards =
             {
-                new PermanentUpgradePresenter(view.WaveHeal, PermanentUpgradeType.WaveHeal, upgrades, _container.Resolve<LocalizationService>()),
-                new PermanentUpgradePresenter(view.FirstEnemiesDamage, PermanentUpgradeType.FirstEnemiesDamage, upgrades, _container.Resolve<LocalizationService>()),
-                new PermanentUpgradePresenter(view.ClickDamage, PermanentUpgradeType.ClickDamage, upgrades, _container.Resolve<LocalizationService>())
+                new PermanentUpgradePresenter(view.WaveHeal, PermanentUpgradeType.WaveHeal, upgrades),
+                new PermanentUpgradePresenter(view.FirstEnemiesDamage, PermanentUpgradeType.FirstEnemiesDamage, upgrades),
+                new PermanentUpgradePresenter(view.ClickDamage, PermanentUpgradeType.ClickDamage, upgrades)
             };
+
             return new PermanentUpgradesPopupPresenter(view, _container.Resolve<PurchaseSaveCoordinator>(), _container.Resolve<WalletService>(),
-                _container.Resolve<ICoroutinesPerformer>(), cards, _container.Resolve<LocalizationService>());
+                _container.Resolve<ICoroutinesPerformer>(), cards);
         }
 
         public DiamondShopPopupPresenter CreateDiamondShopPopup(DiamondShopPopupView view)
         {
             return new DiamondShopPopupPresenter(view, _container.Resolve<DiamondShopService>(),
                 _container.Resolve<PurchaseSaveCoordinator>(), _container.Resolve<WalletService>(),
-                _container.Resolve<ICoroutinesPerformer>(), _container.Resolve<LocalizationService>());
+                _container.Resolve<ICoroutinesPerformer>());
         }
 
         public HowToPlayPopupPresenter CreateHowToPlayPopup(HowToPlayPopupView view)
         {
-            return new HowToPlayPopupPresenter(view, _container.Resolve<ICoroutinesPerformer>(), _container.Resolve<LocalizationService>());
+            return new HowToPlayPopupPresenter(view, _container.Resolve<ICoroutinesPerformer>());
         }
 
         public SettingsPopupPresenter CreateSettingsPopup(SettingsPopupView view)
-            => new SettingsPopupPresenter(view, _container.Resolve<GamePreferences>(), _container.Resolve<LocalizationService>(), _container.Resolve<ICoroutinesPerformer>());
+            => new SettingsPopupPresenter(view, _container.Resolve<GamePreferences>(), _container.Resolve<ICoroutinesPerformer>());
 
         public MainMenuScreenPresenter CreateMainMenuScreen(MainMenuScreenView view)
         {

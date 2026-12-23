@@ -14,26 +14,83 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _offers:
   - _id: diamonds_10
-    _title: "\u041C\u0438\u043D\u0438"
+    _titleKey: Offer_diamonds_10
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488422
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 10
     _priceRubles: 99
   - _id: diamonds_25
-    _title: "\u0421\u0442\u0430\u0440\u0442"
+    _titleKey: Offer_diamonds_25
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488424
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 25
     _priceRubles: 199
   - _id: diamonds_60
-    _title: "\u0411\u0430\u0437\u043E\u0432\u044B\u0439"
+    _titleKey: Offer_diamonds_60
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488426
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 60
     _priceRubles: 399
   - _id: diamonds_150
-    _title: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439"
+    _titleKey: Offer_diamonds_150
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488423
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 150
     _priceRubles: 799
   - _id: diamonds_350
-    _title: "\u041F\u0440\u0435\u043C\u0438\u0443\u043C"
+    _titleKey: Offer_diamonds_350
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488425
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 350
     _priceRubles: 1499
   - _id: diamonds_800
-    _title: "\u041C\u0430\u043A\u0441\u0438\u043C\u0443\u043C"
+    _titleKey: Offer_diamonds_800
+    _title:
+      m_TableReference:
+        m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+      m_TableEntryReference:
+        m_KeyId: 4457488427
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
     _diamonds: 800
     _priceRubles: 2999
+  references:
+    version: 2
+    RefIds: []

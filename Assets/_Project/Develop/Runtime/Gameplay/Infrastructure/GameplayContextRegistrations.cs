@@ -28,6 +28,8 @@ using Assets._Project.Develop.Runtime.Utilities.AssetsManagment;
 using Assets._Project.Develop.Runtime.Utilities.ConfigsManagment;
 using Assets._Project.Develop.Runtime.Utilities.Conditions;
 using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
+using Assets._Project.Develop.Runtime.UI;
+using Assets._Project.Develop.Runtime.UI.Core;
 using UnityEngine;
 using System;
 using Assets._Project.Develop.Runtime.UI.Gameplay;
@@ -36,7 +38,7 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 {
     public class GameplayContextRegistrations
     {
-        public static void Process(DIContainer container, GameplayInputArgs args)
+        public static void Process(DIContainer container, GameplayInputArgs args, Transform popupsLayer = null)
         {
             container.RegisterAsSingle(CreateEntitiesFactory);
             container.RegisterAsSingle(registrationContainer => registrationContainer.Resolve<PermanentUpgradesService>().CreateRunSnapshot());
@@ -79,7 +81,11 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
                 container.RegisterAsSingle(registrationContainer => CreatePlacementService(registrationContainer, args.Level, resting));
                 container.RegisterAsSingle(CreatePlacementSound).NonLazy();
                 container.RegisterAsSingle(registrationContainer => CreateGameResultService(registrationContainer, args));
+                container.RegisterAsSingle(registrationContainer => CreateRunExitService(registrationContainer, args));
                 container.RegisterAsSingle(registrationContainer => new GameplayPresentersFactory(registrationContainer));
+                container.RegisterAsSingle(registrationContainer => new GameplayPopupService(
+                    registrationContainer.Resolve<ViewsFactory>(), registrationContainer.Resolve<ProjectPresentersFactory>(),
+                    registrationContainer.Resolve<GameplayPresentersFactory>(), popupsLayer));
             }
         }
 
@@ -96,18 +102,20 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
             EntitiesFactory entitiesFactory = container.Resolve<EntitiesFactory>();
             ConfigsProviderService configsProvider = container.Resolve<ConfigsProviderService>();
             IPauseService pauseService = container.Resolve<IPauseService>();
-            IPlacementStrategy[] strategies =
+
+            IPlacementAbility[] abilities =
             {
-                new MinePlacementStrategy(entitiesFactory, configsProvider.GetConfig<MineConfig>()),
-                new PuddlePlacementStrategy(entitiesFactory, configsProvider.GetConfig<PuddleConfig>()),
-                new TurretPlacementStrategy(entitiesFactory, configsProvider.GetConfig<TurretConfig>())
+                new MinePlacementAbility(entitiesFactory, configsProvider.GetConfig<MineConfig>()),
+                new PuddlePlacementAbility(entitiesFactory, configsProvider.GetConfig<PuddleConfig>()),
+                new TurretPlacementAbility(entitiesFactory, configsProvider.GetConfig<TurretConfig>())
             };
+
             ICondition canPlace = new FuncCondition(() => resting.Value && pauseService.IsPaused == false);
 
             return new PlacementService(
                 level,
                 container.Resolve<BuildingHolderService>(),
-                strategies,
+                abilities,
                 PlacementType.Mine,
                 container.Resolve<WalletService>(),
                 container.Resolve<EntitiesLifeContext>(),
@@ -119,22 +127,27 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Infrastructure
 
         private static GameResultService CreateGameResultService(DIContainer container, GameplayInputArgs args)
         {
+            return new GameResultService(container.Resolve<PlayerStatsService>(), container.Resolve<WalletService>(),
+                container.Resolve<PermanentUpgradesService>(), container.Resolve<RunBonusesSnapshot>(),
+                container.Resolve<LevelsProgressionService>(), container.Resolve<StageProviderService>(), args.LevelNumber);
+        }
+
+        private static GameplayRunExitService CreateRunExitService(DIContainer container, GameplayInputArgs args)
+        {
             LevelsListConfig campaign = container.Resolve<ResourcesAssetsLoader>()
                 .Load<LevelsListConfig>(LevelsListConfig.CampaignCatalogPath);
 
             if (campaign == null)
                 throw new InvalidOperationException("Missing L11 campaign catalog.");
 
-            return new GameResultService(
-                container.Resolve<PlayerStatsService>(),
-                container.Resolve<WalletService>(),
+            return new GameplayRunExitService(
+                container.Resolve<GameResultService>(),
                 container.Resolve<PlayerDataProvider>(),
                 container.Resolve<SceneSwitcherService>(),
                 container.Resolve<ICoroutinesPerformer>(),
-                container.Resolve<PermanentUpgradesService>(),
-                container.Resolve<RunBonusesSnapshot>(),
                 container.Resolve<LevelsProgressionService>(),
                 container.Resolve<StageProviderService>(),
+                container.Resolve<BuildingHolderService>(),
                 args,
                 campaign,
                 container.Resolve<IPauseService>());

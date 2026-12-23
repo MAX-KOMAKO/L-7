@@ -1,3 +1,5 @@
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Configs.Gameplay.Levels;
 using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
@@ -21,7 +23,6 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         private const float LevelClickDelay = 0.22f;
 
         private readonly L7MainMenuView _view;
-        private readonly LocalizationService _localization;
         private readonly LevelSelectPresenter _levelSelect;
         private readonly IReadOnlyVariable<int> _gold;
         private readonly IReadOnlyVariable<int> _diamonds;
@@ -48,10 +49,9 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
 
         public L7MainMenuPresenter(L7MainMenuView view, LevelSelectPresenter levelSelect, WalletService wallet,
             PlayerStatsService stats, SceneSwitcherService sceneSwitcher, ICoroutinesPerformer coroutines,
-            MainMenuPopupService popupService, PurchaseSaveCoordinator purchaseCoordinator, LocalizationService localization)
+            MainMenuPopupService popupService, PurchaseSaveCoordinator purchaseCoordinator)
         {
             _view = view;
-            _localization = localization;
             _levelSelect = levelSelect;
             _gold = wallet.GetCurrency(CurrencyTypes.Gold);
             _diamonds = wallet.GetCurrency(CurrencyTypes.Diamond);
@@ -62,30 +62,36 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _popupService = popupService;
         }
 
-        private string SavingMessage => _localization.Text("Сохранение…", "Saving…");
-        private string PurchasingMessage => _localization.Text("Выполняется покупка…", "Purchase in progress…");
-        private string ExitConfirmationMessage => _localization.Text("Изменения не сохранены. Нажмите «Выход» ещё раз или повторите сохранение в магазине.", "Changes not saved. Press Exit again or retry saving in a shop.");
-        private string SaveFailedMessage => _localization.Text("Не удалось сохранить. Откройте любой магазин, чтобы повторить сохранение.", "Save failed. Open either shop to retry.");
+        private string SavingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.ProfileSaving);
+        private string PurchasingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.PurchaseInProgress);
+        private string ExitConfirmationMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.UnsavedExitConfirmation);
+        private string SaveFailedMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.SaveFailedOpenEitherShopToRetry);
 
         public void Initialize()
         {
             _view.ValidateUpgradeReferences();
             _levelSelect.Initialize();
+
             _levelSelect.BackRequested += OnLevelSelectBack;
             _levelSelect.LevelSelected += OnLevelSelected;
+
             _view.SetExitOverlayVisible(false);
+
             _diamondsSubscription = _diamonds.Subscribe((_, value) => _view.ShowDiamonds(value));
             _purchaseSubscription = _purchaseCoordinator.Changed.Subscribe(OnPurchaseChanged);
             _goldSubscription = _gold.Subscribe((_, value) => _view.ShowGold(value));
             _winsSubscription = _stats.WinsCount.Subscribe((_, value) => _view.ShowWins(value));
             _defeatsSubscription = _stats.DefeatsCount.Subscribe((_, value) => _view.ShowDefeats(value));
+
             _view.PlayRequested += OnPlayRequested;
             _view.HowToPlayRequested += OnHowToPlayRequested;
             _view.ExitRequested += OnExitRequested;
             _view.UpgradesRequested += OnUpgradesRequested;
             _view.DiamondShopRequested += OnDiamondShopRequested;
             _view.SettingsRequested += OnSettingsRequested;
-            _localization.Changed += OnLanguageChanged;
+
+            LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
+
             _view.ShowDiamonds(_diamonds.Value);
             _view.ShowGold(_gold.Value);
             _view.ShowWins(_stats.WinsCount.Value);
@@ -96,8 +102,10 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
         public void Dispose()
         {
             _isDisposed = true;
+
             _levelSelect.BackRequested -= OnLevelSelectBack;
             _levelSelect.LevelSelected -= OnLevelSelected;
+
             _levelSelect.Dispose();
 
             if (_exitProcess != null)
@@ -118,7 +126,9 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _view.UpgradesRequested -= OnUpgradesRequested;
             _view.DiamondShopRequested -= OnDiamondShopRequested;
             _view.SettingsRequested -= OnSettingsRequested;
-            _localization.Changed -= OnLanguageChanged;
+
+            LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
             _diamondsSubscription?.Dispose();
             _purchaseSubscription?.Dispose();
             _goldSubscription?.Dispose();
@@ -208,6 +218,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             _exitConfirmed = false;
             _isPopupOpen = true;
             UpdateButtons();
+
             try { _popupService.OpenSettingsPopup(OnPopupClosed); }
             catch (Exception exception) { Debug.LogException(exception); OnPopupClosed(); }
         }
@@ -248,6 +259,7 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             {
                 _exitConfirmed = true;
                 UpdateButtons();
+
                 return;
             }
 
@@ -331,11 +343,14 @@ namespace Assets._Project.Develop.Runtime.UI.MainMenu
             {
                 _isStarting = false;
                 _levelSelect.Show();
+
                 yield break;
             }
 
             _levelSelect.Hide();
             yield return _sceneSwitcher.ProcessSwitchTo(Scenes.L7Gameplay, arguments);
         }
+
+        private void OnSelectedLocaleChanged(Locale _) => OnLanguageChanged();
     }
 }

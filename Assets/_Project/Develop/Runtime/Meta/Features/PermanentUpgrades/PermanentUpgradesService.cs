@@ -81,6 +81,11 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
                     _charges[type]--;
         }
 
+        internal void RestoreRunCharges(PlayerData snapshot)
+        {
+            _charges = new Dictionary<PermanentUpgradeType, int>(snapshot.PermanentUpgradeCharges);
+        }
+
         public void SaveMigration()
         {
             if (RequiresMigration == false)
@@ -92,6 +97,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
             _purchaseCoordinator.TryComplete(operationId, () =>
             {
                 RequiresMigration = false;
+
                 return true;
             });
         }
@@ -100,6 +106,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
         {
             int level = GetLevel(type);
             price = level < PermanentUpgradesConfig.MaxLevel ? _config.GetPrice(level) : 0;
+
             return level < PermanentUpgradesConfig.MaxLevel;
         }
 
@@ -120,6 +127,7 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
                 throw new ArgumentNullException(nameof(data));
 
             PermanentUpgradesConfig config = _configs.GetConfig<PermanentUpgradesConfig>();
+
             if (config == null)
                 throw new InvalidOperationException("Missing PermanentUpgradesConfig.");
 
@@ -135,10 +143,12 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
             {
                 int level = 0;
                 data.PermanentUpgradeLevels?.TryGetValue(type, out level);
+
                 if (level < 0 || level > PermanentUpgradesConfig.MaxLevel)
                     throw new InvalidOperationException($"Invalid saved upgrade level for {type}.");
 
                 int charges = 0;
+
                 if (requiresMigration)
                     charges = level > 0 ? PermanentUpgradesConfig.LegacyCharges : 0;
                 else
@@ -195,15 +205,18 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
             catch (Exception exception) when (_wallet.GetCurrency(CurrencyTypes.Diamond).Value == expectedBalance)
             {
                 Debug.LogException(exception);
+
                 return true;
             }
             catch
             {
                 _charges[type] = previous;
+
                 throw;
             }
 
             _charges[type] = previous;
+
             return false;
         }
 
@@ -224,15 +237,18 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades
             catch (Exception exception) when (_wallet.GetCurrency(CurrencyTypes.Diamond).Value == expectedBalance)
             {
                 Debug.LogException(exception);
+
                 return true;
             }
             catch
             {
                 _levels[type] = previousLevel;
+
                 throw;
             }
 
             _levels[type] = previousLevel;
+
             return false;
         }
     }

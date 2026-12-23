@@ -1,4 +1,3 @@
-using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Utilities.AssetsManagment;
 using System;
 using System.Collections.Generic;
@@ -12,6 +11,7 @@ namespace Assets._Project.Develop.Runtime.UI.Core
         private const string L7MainMenuScreenPath = "UI/MainMenu/L7MainMenuView";
         private const string LevelSelectPath = "UI/LevelSelect/LevelSelectView";
         private const string L7GameplayHudPath = "UI/Gameplay/L7GameplayHUD";
+        private const string GameplayResultPopupPath = "UI/Gameplay/GameplayResultPopup";
         private const string SettingsPopupPath = "UI/MainMenu/SettingsPopupView";
         private const string HowToPlayPopupPath = "UI/MainMenu/HowToPlayPopup";
         private const string PermanentUpgradesPopupPath = "UI/PermanentUpgradesPopup/PermanentUpgradesPopupView";
@@ -23,7 +23,6 @@ namespace Assets._Project.Develop.Runtime.UI.Core
         private const string LevelsMenuPopupPath = "UI/LevelsMenuPopup/LevelsMenuPopup";
 
         private readonly ResourcesAssetsLoader _resourcesAssetsLoader;
-        private readonly LocalizationService _localization;
 
         private readonly Dictionary<string, string> _viewIDToResourcesPath = new Dictionary<string, string>()
         {
@@ -32,6 +31,7 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             {ViewIDs.L7MainMenuScreen, L7MainMenuScreenPath },
             {ViewIDs.LevelSelect, LevelSelectPath },
             {ViewIDs.L7GameplayHud, L7GameplayHudPath },
+            {ViewIDs.GameplayResultPopup, GameplayResultPopupPath },
             {ViewIDs.TestPopup, TestPopupPath },
             {ViewIDs.SettingsPopup, SettingsPopupPath },
             {ViewIDs.HowToPlayPopup, HowToPlayPopupPath },
@@ -41,10 +41,9 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             {ViewIDs.LevelsMenuPopup, LevelsMenuPopupPath }
         };
 
-        public ViewsFactory(ResourcesAssetsLoader resourcesAssetsLoader, LocalizationService localization)
+        public ViewsFactory(ResourcesAssetsLoader resourcesAssetsLoader)
         {
             _resourcesAssetsLoader = resourcesAssetsLoader;
-            _localization = localization;
         }
 
         public TView Create<TView>(string viewID, Transform parent = null) where TView : MonoBehaviour, IView
@@ -60,14 +59,9 @@ namespace Assets._Project.Develop.Runtime.UI.Core
             {
                 instance.SetActive(false);
                 Object.Destroy(instance);
+
                 throw new InvalidOperationException($"Not found {typeof(TView)} component on view instance");
             }
-
-            foreach (MonoBehaviour behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true))
-                if (behaviour is ILocalizedView localized)
-                    localized.InitializeLocalization(_localization);
-            foreach (LocalizedLabels labels in instance.GetComponentsInChildren<LocalizedLabels>(true))
-                labels.Initialize(_localization);
 
             return view;
         }

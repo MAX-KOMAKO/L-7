@@ -563,6 +563,7 @@ GameObject:
   - component: {fileID: 4990889350821559421}
   - component: {fileID: 1056683846090142021}
   - component: {fileID: 6493067540850889196}
+  - component: {fileID: 1121754247573938415}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -686,6 +687,46 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1121754247573938415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5496305983303512654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56eb0353ae6e5124bb35b17aff880f16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_StringReference:
+    m_TableReference:
+      m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+    m_TableEntryReference:
+      m_KeyId: 4453294082
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  m_FormatArguments: []
+  m_UpdateString:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6493067540850889196}
+        m_TargetAssemblyTypeName: TMPro.TMP_Text, Unity.TextMeshPro
+        m_MethodName: set_text
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 1
+  references:
+    version: 2
+    RefIds: []
 --- !u!1 &6204955010384961217
 GameObject:
   m_ObjectHideFlags: 0
@@ -773,7 +814,6 @@ GameObject:
   - component: {fileID: 6091893071421786176}
   - component: {fileID: 2683952528645653422}
   - component: {fileID: 6372556521639180579}
-  - component: {fileID: 3826708066620998869}
   m_Layer: 5
   m_Name: HowToPlayPopup
   m_TagString: Untagged
@@ -843,25 +883,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 73eb4135914c342929973f2b4dbb1ea7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &3826708066620998869
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6210832577294880068}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96cdc5ee2dd454388b61981d93227bf0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _entries:
-  - Target: {fileID: 77970566866864720}
-    Russian: "\u041A\u0410\u041A \u0418\u0413\u0420\u0410\u0422\u042C"
-    English: HOW TO PLAY
-  - Target: {fileID: 6493067540850889196}
-    Russian: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C"
-    English: Close
 --- !u!1 &6991914499037862563
 GameObject:
   m_ObjectHideFlags: 0
@@ -873,6 +894,7 @@ GameObject:
   - component: {fileID: 274878338500645872}
   - component: {fileID: 6432600782364865245}
   - component: {fileID: 77970566866864720}
+  - component: {fileID: 5108777014250539766}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -996,3 +1018,43 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &5108777014250539766
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6991914499037862563}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56eb0353ae6e5124bb35b17aff880f16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_StringReference:
+    m_TableReference:
+      m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+    m_TableEntryReference:
+      m_KeyId: 4457488404
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  m_FormatArguments: []
+  m_UpdateString:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 77970566866864720}
+        m_TargetAssemblyTypeName: TMPro.TMP_Text, Unity.TextMeshPro
+        m_MethodName: set_text
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 1
+  references:
+    version: 2
+    RefIds: []

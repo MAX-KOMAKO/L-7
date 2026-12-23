@@ -9,12 +9,12 @@ namespace Assets._Project.Develop.Runtime.Configs.Meta.DiamondShop
     {
         [SerializeField] private List<DiamondOfferConfig> _offers = new()
         {
-            new DiamondOfferConfig("diamonds_10", "Мини", 10, 99),
-            new DiamondOfferConfig("diamonds_25", "Старт", 25, 199),
-            new DiamondOfferConfig("diamonds_60", "Базовый", 60, 399),
-            new DiamondOfferConfig("diamonds_150", "Большой", 150, 799),
-            new DiamondOfferConfig("diamonds_350", "Премиум", 350, 1499),
-            new DiamondOfferConfig("diamonds_800", "Максимум", 800, 2999)
+            new DiamondOfferConfig("diamonds_10", "Offer_diamonds_10", 10, 99),
+            new DiamondOfferConfig("diamonds_25", "Offer_diamonds_25", 25, 199),
+            new DiamondOfferConfig("diamonds_60", "Offer_diamonds_60", 60, 399),
+            new DiamondOfferConfig("diamonds_150", "Offer_diamonds_150", 150, 799),
+            new DiamondOfferConfig("diamonds_350", "Offer_diamonds_350", 350, 1499),
+            new DiamondOfferConfig("diamonds_800", "Offer_diamonds_800", 800, 2999)
         };
 
         public IReadOnlyList<DiamondOfferConfig> Offers => _offers;
@@ -28,7 +28,7 @@ namespace Assets._Project.Develop.Runtime.Configs.Meta.DiamondShop
 
             foreach (DiamondOfferConfig offer in _offers)
             {
-                if (offer == null || string.IsNullOrWhiteSpace(offer.Id) || string.IsNullOrWhiteSpace(offer.Title)
+                if (offer == null || string.IsNullOrWhiteSpace(offer.Id) || offer.Title == null || (offer.Title.TableEntryReference.KeyId == 0 && string.IsNullOrWhiteSpace(offer.Title.TableEntryReference.Key))
                     || offer.Diamonds <= 0 || offer.PriceRubles <= 0)
                     throw new InvalidOperationException("Invalid diamond offer.");
 

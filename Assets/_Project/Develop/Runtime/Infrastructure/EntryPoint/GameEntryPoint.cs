@@ -1,3 +1,7 @@
+using Assets._Project.Develop.Runtime.Utilities.Settings;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.Gameplay.Infrastructure;
 using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
 using Assets._Project.Develop.Runtime.Meta.Features.Purchases;
@@ -46,6 +50,28 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             SceneSwitcherService sceneSwitcherService = container.Resolve<SceneSwitcherService>();
             PlayerDataProvider playerDataProvider = container.Resolve<PlayerDataProvider>();
 
+            var initialization = LocalizationSettings.InitializationOperation;
+            yield return initialization;
+
+            if (initialization.Status != AsyncOperationStatus.Succeeded)
+                throw new System.InvalidOperationException("Unity Localization initialization failed.");
+
+            GamePreferences preferences = container.Resolve<GamePreferences>();
+            Locale locale = LocalizationSettings.AvailableLocales.GetLocale(new LocaleIdentifier(preferences.Current.English ? "en" : "ru"));
+
+            if (locale == null)
+                throw new System.InvalidOperationException("The saved L7 locale is not registered.");
+
+            if (LocalizationSettings.SelectedLocale != locale)
+            {
+                LocalizationSettings.SelectedLocale = locale;
+                initialization = LocalizationSettings.InitializationOperation;
+                yield return initialization;
+
+                if (initialization.Status != AsyncOperationStatus.Succeeded)
+                    throw new System.InvalidOperationException("L7 locale initialization failed.");
+            }
+
             loadingScreen.Show();
 
             Debug.Log("Начинается инициализация сервисов");
@@ -63,6 +89,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
 
             PermanentUpgradesService upgrades = container.Resolve<PermanentUpgradesService>();
             PurchaseSaveCoordinator coordinator = container.Resolve<PurchaseSaveCoordinator>();
+
             upgrades.SaveMigration();
 
             while (coordinator.IsBusy)

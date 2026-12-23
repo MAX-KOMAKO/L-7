@@ -15,6 +15,9 @@ using Assets._Project.Develop.Runtime.Utilities.DataManagment.DataProviders;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
 using Assets._Project.Develop.Runtime.Gameplay.Features.PermanentUpgrades;
 using Assets._Project.Develop.Runtime.Meta.Features.PermanentUpgrades;
+using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
+using Assets._Project.Develop.Runtime.Meta.Features.Wallet;
+using Assets._Project.Develop.Runtime.UI.Gameplay;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -149,8 +152,12 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
                 stageProvider.CurrentStageResult.Value == StageResults.Completed && stageProvider.HasNextStage()));
             coreLoopStateMachine.AddTransition(preperationState, stageProcessState, new FuncCondition(() => restTimer.IsOver));
 
-            var winState = new WinState(pauseService, gameResultService, rewardGold, rewardDiamond);
-            var defeatState = new DefeatState(pauseService, gameResultService);
+            var exit = _container.Resolve<GameplayRunExitService>();
+            var popups = _container.Resolve<GameplayPopupService>();
+            var stats = _container.Resolve<PlayerStatsService>();
+            var winState = new WinState(pauseService, gameResultService, stageProvider,
+                _container.Resolve<WalletService>(), stats, exit, popups, rewardGold, rewardDiamond);
+            var defeatState = new DefeatState(pauseService, gameResultService, stageProvider, stats, exit, popups);
             var gameStateMachine = new GameplayStateMachine(updateAfterTransition: false);
             gameStateMachine.AddState(coreLoopStateMachine);
             gameStateMachine.AddState(defeatState);

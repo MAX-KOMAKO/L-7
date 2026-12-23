@@ -1,3 +1,4 @@
+using UnityEngine.Localization.Settings;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.UI.Core;
 using System;
@@ -7,11 +8,8 @@ using UnityEngine.UI;
 
 namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
 {
-    public class PermanentUpgradesPopupView : PopupViewBase, ILocalizedView
+    public class PermanentUpgradesPopupView : PopupViewBase
     {
-        private LocalizationService _localization;
-        public void InitializeLocalization(LocalizationService localization) => _localization = localization;
-
         public event Action RetryRequested;
 
         [field: SerializeField] public PermanentUpgradeView WaveHeal { get; private set; }
@@ -35,9 +33,12 @@ namespace Assets._Project.Develop.Runtime.UI.PermanentUpgradesPopup
             ClickDamage.ValidateReferences();
         }
 
-        public void ShowDiamonds(int amount) => _diamonds.text = _localization.Text($"Алмазы: {amount}", $"Diamonds: {amount}");
+        public void ShowDiamonds(int amount) => _diamonds.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.DiamondBalance, new object[] { amount });
+
         public void ShowSaveStatus(string status) => _saveStatus.text = status;
+
         public void SetRetryVisible(bool visible) => _retry.gameObject.SetActive(visible);
+
         public void SetRetryEnabled(bool enabled) => _retry.interactable = enabled;
 
         private void OnEnable()

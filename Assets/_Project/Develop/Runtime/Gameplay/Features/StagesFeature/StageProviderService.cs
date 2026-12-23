@@ -24,7 +24,21 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
 
         public IReadOnlyVariable<int> CurrentStageNumber => _currentStageNumber;
         public IReadOnlyVariable<StageResults> CurrentStageResult => _currentStageResult;
+
         public int StagesCount => _levelConfig.StageConfigs.Count;
+
+        public int CompletedStagesCount
+        {
+            get
+            {
+                int completedStages = CurrentStageNumber.Value;
+
+                if (CurrentStageResult.Value != StageResults.Completed)
+                    completedStages--;
+
+                return Math.Max(0, Math.Min(completedStages, StagesCount));
+            }
+        }
 
         public bool HasNextStage() => _isDisposed == false && CurrentStageNumber.Value < StagesCount;
 
@@ -38,7 +52,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
             DisposeCurrent();
 
             int stageIndex = _currentStageNumber.Value;
+
             _currentStage = _stagesFactory.Create(_levelConfig.StageConfigs[stageIndex], _levelConfig);
+
             _hasStarted = false;
             _currentStageResult.Value = StageResults.Uncompleted;
             _currentStageNumber.Value = stageIndex + 1;
@@ -52,7 +68,9 @@ namespace Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature
             }
 
             _hasStarted = true;
+
             _stageEndedSubscription = _currentStage.Completed.Subscribe(OnStageCompleted);
+
             _currentStage.Start();
         }
 

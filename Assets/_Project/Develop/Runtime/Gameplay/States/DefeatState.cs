@@ -1,7 +1,11 @@
-﻿using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
+using Assets._Project.Develop.Runtime.Gameplay.Features.InputFeature;
 using Assets._Project.Develop.Runtime.Utilities.CoroutinesManagment;
 using Assets._Project.Develop.Runtime.Utilities.SceneManagment;
 using Assets._Project.Develop.Runtime.Utilities.StateMachineCore;
+using Assets._Project.Develop.Runtime.Gameplay.Features.StagesFeature;
+using Assets._Project.Develop.Runtime.Meta.Features.PlayerStats;
+using Assets._Project.Develop.Runtime.UI.Gameplay;
+using System;
 using UnityEngine;
 
 namespace Assets._Project.Develop.Runtime.Gameplay.States
@@ -12,10 +16,19 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
         private readonly ICoroutinesPerformer _coroutinesPerformer;
 
         private readonly GameResultService _result;
+        private readonly StageProviderService _stages;
+        private readonly PlayerStatsService _stats;
+        private readonly GameplayRunExitService _exit;
+        private readonly GameplayPopupService _popups;
 
-        public DefeatState(IPauseService pause, GameResultService result) : base(pause)
+        public DefeatState(IPauseService pause, GameResultService result, StageProviderService stages,
+            PlayerStatsService stats, GameplayRunExitService exit, GameplayPopupService popups) : base(pause)
         {
             _result = result;
+            _stages = stages;
+            _stats = stats;
+            _exit = exit;
+            _popups = popups;
         }
 
         public DefeatState(
@@ -33,11 +46,24 @@ namespace Assets._Project.Develop.Runtime.Gameplay.States
 
             if (_result != null)
             {
-                _result.Complete(false, 0, 0);
+                GameResult result = new(GameOutcome.Defeat, _stages.CompletedStagesCount, 0, 0);
+
+                if (_exit.CanLeaveRun && _result.TryCommit(result, ValidateDefeat, _stats.AddDefeat))
+                {
+                    _exit.BeginResultSave();
+                    _popups.OpenResultPopup();
+                }
+
                 return;
             }
 
             Debug.Log("ПОРАЖЕНИЕ!");
+        }
+
+        private void ValidateDefeat()
+        {
+            if (_stats.DefeatsCount.Value == int.MaxValue)
+                throw new OverflowException("Defeat count exceeds profile limits.");
         }
 
         public void Update(float deltaTime)

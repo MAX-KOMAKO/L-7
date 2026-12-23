@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7168427567356465163}
   - component: {fileID: 2179632081833471714}
   - component: {fileID: 8234555196902947452}
+  - component: {fileID: 7618568629802725739}
   m_Layer: 5
   m_Name: LoadingText
   m_TagString: Untagged
@@ -150,6 +151,46 @@ MonoBehaviour:
   m_EffectColor: {r: 0.40784314, g: 0.91764706, b: 1, a: 0.23}
   m_EffectDistance: {x: 0, y: -2}
   m_UseGraphicAlpha: 1
+--- !u!114 &7618568629802725739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2018434710162903682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56eb0353ae6e5124bb35b17aff880f16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_StringReference:
+    m_TableReference:
+      m_TableCollectionName: GUID:fc91b39d611b347b588004d8a8822de3
+    m_TableEntryReference:
+      m_KeyId: 4457488413
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  m_FormatArguments: []
+  m_UpdateString:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2179632081833471714}
+        m_TargetAssemblyTypeName: TMPro.TMP_Text, Unity.TextMeshPro
+        m_MethodName: set_text
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 1
+  references:
+    version: 2
+    RefIds: []
 --- !u!1 &2419195061423907842
 GameObject:
   m_ObjectHideFlags: 0
@@ -464,7 +505,6 @@ GameObject:
   - component: {fileID: 3041651194736626603}
   - component: {fileID: 6607090158740404155}
   - component: {fileID: 5544656809948491739}
-  - component: {fileID: 4429049383271439025}
   m_Layer: 5
   m_Name: StandardLoadingScreen
   m_TagString: Untagged
@@ -570,19 +610,3 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
---- !u!114 &4429049383271439025
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5086123212469908636}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96cdc5ee2dd454388b61981d93227bf0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _entries:
-  - Target: {fileID: 2179632081833471714}
-    Russian: "\u0417\u0410\u0413\u0420\u0423\u0417\u041A\u0410"
-    English: LOADING

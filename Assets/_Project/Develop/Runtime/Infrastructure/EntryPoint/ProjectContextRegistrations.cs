@@ -44,7 +44,6 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
 
             container.RegisterAsSingle(CreateResourcesAssetsLoader);
             container.RegisterAsSingle(CreateGamePreferences).NonLazy();
-            container.RegisterAsSingle(CreateLocalizationService);
             container.RegisterAsSingle<IAudioPlayer>(CreateAudioPlayer).NonLazy();
 
             container.RegisterAsSingle(CreateSceneLoaderService);
@@ -75,9 +74,6 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
 
         private static GamePreferences CreateGamePreferences(DIContainer container) => new GamePreferences();
 
-        private static LocalizationService CreateLocalizationService(DIContainer container)
-            => new LocalizationService(container.Resolve<GamePreferences>());
-
         private static IAudioPlayer CreateAudioPlayer(DIContainer container)
         {
             try
@@ -88,6 +84,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
                 {
                     AudioManager manager = Object.Instantiate(prefab);
                     manager.Configure(container.Resolve<GamePreferences>());
+
                     return manager;
                 }
 
@@ -108,7 +105,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             => new LevelsProgressionService(container.Resolve<PlayerDataProvider>());
 
         private static ViewsFactory CreateViewsFactory(DIContainer container)
-            => new ViewsFactory(container.Resolve<ResourcesAssetsLoader>(), container.Resolve<LocalizationService>());
+            => new ViewsFactory(container.Resolve<ResourcesAssetsLoader>());
 
         private static ProjectPresentersFactory CreateProjectPresentersFactory(DIContainer container)
             => new ProjectPresentersFactory(container);
@@ -193,10 +190,7 @@ namespace Assets._Project.Develop.Runtime.Infrastructure.EntryPoint
             StandardLoadingScreen standardLoadingScreenPrefab = resourcesAssetsLoader
                 .Load<StandardLoadingScreen>(StandardLoadingScreenPath);
 
-            StandardLoadingScreen screen = Object.Instantiate(standardLoadingScreenPrefab);
-            foreach (LocalizedLabels labels in screen.GetComponentsInChildren<LocalizedLabels>(true))
-                labels.Initialize(container.Resolve<LocalizationService>());
-            return screen;
+            return Object.Instantiate(standardLoadingScreenPrefab);
         }
     }
 }

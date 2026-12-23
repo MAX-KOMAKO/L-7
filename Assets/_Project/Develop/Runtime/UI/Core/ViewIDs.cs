@@ -7,6 +7,7 @@ namespace Assets._Project.Develop.Runtime.UI.Core
         public const string L7MainMenuScreen = nameof(L7MainMenuScreen);
         public const string LevelSelect = nameof(LevelSelect);
         public const string L7GameplayHud = nameof(L7GameplayHud);
+        public const string GameplayResultPopup = nameof(GameplayResultPopup);
         public const string TestPopup = nameof(TestPopup);
         public const string SettingsPopup = nameof(SettingsPopup);
         public const string HowToPlayPopup = nameof(HowToPlayPopup);

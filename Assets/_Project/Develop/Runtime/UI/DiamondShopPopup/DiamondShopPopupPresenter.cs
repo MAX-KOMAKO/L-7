@@ -1,3 +1,5 @@
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization;
 using Assets._Project.Develop.Runtime.Utilities.Settings;
 using Assets._Project.Develop.Runtime.Configs.Meta.DiamondShop;
 using Assets._Project.Develop.Runtime.Meta.Features.DiamondShop;
@@ -15,19 +17,18 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
         private const string PriceFormat = "{0} ₽";
 
         private readonly DiamondShopPopupView _view;
-        private readonly LocalizationService _localization;
         private readonly DiamondShopService _shop;
         private readonly PurchaseSaveCoordinator _purchaseCoordinator;
         private readonly IReadOnlyVariable<int> _diamonds;
+
         private IDisposable _purchaseSubscription;
         private IDisposable _balanceSubscription;
         private bool _canInteract;
 
         public DiamondShopPopupPresenter(DiamondShopPopupView view, DiamondShopService shop,
-            PurchaseSaveCoordinator purchaseCoordinator, WalletService wallet, ICoroutinesPerformer coroutines, LocalizationService localization) : base(coroutines)
+            PurchaseSaveCoordinator purchaseCoordinator, WalletService wallet, ICoroutinesPerformer coroutines) : base(coroutines)
         {
             _view = view;
-            _localization = localization;
             _shop = shop;
             _purchaseCoordinator = purchaseCoordinator;
             _diamonds = wallet.GetCurrency(CurrencyTypes.Diamond);
@@ -35,16 +36,14 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
 
         protected override PopupViewBase PopupView => _view;
 
-        private string PendingPrice => _localization.Text("Оплата…", "Payment…");
-        private string BalanceFormat => _localization.Text("Алмазы: {0}", "Diamonds: {0}");
-        private string SavingMessage => _localization.Text("Сохранение...", "Saving...");
-        private string PurchasingMessage => _localization.Text("Тестовая оплата...", "Simulated payment...");
-        private string SaveFailedMessage => _localization.Text("Не удалось сохранить. Повторите сохранение.", "Save failed. Retry saving.");
-        private string AppliedMessage => _localization.Text("Покупка успешна! Получено алмазов: {0}.", "Purchase successful! Diamonds received: {0}.");
-        private string DeclinedMessage => _localization.Text("Тестовая оплата отклонена.", "Simulated payment declined.");
-        private string BalanceLimitMessage => _localization.Text("Достигнут предел баланса.", "Balance limit reached.");
-        private string DuplicateMessage => _localization.Text("Покупка уже обработана.", "Purchase already processed.");
-        private string FailedMessage => _localization.Text("Не удалось выполнить покупку.", "Purchase failed.");
+        private string PendingPrice => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.Payment);
+        private string SavingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.ShopSaving);
+        private string PurchasingMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.SimulatedPayment);
+        private string SaveFailedMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.SaveFailedRetrySaving);
+        private string DeclinedMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.SimulatedPaymentDeclined);
+        private string BalanceLimitMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.BalanceLimitReached);
+        private string DuplicateMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.PurchaseAlreadyProcessed);
+        private string FailedMessage => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.PurchaseFailed);
 
         public override void Initialize()
         {
@@ -62,15 +61,23 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
             }
 
             _view.RetryRequested += OnRetryRequested;
+
+            LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
+
             _purchaseSubscription = _purchaseCoordinator.Changed.Subscribe(Refresh);
             _balanceSubscription = _diamonds.Subscribe((_, _) => Refresh());
+
             Refresh();
         }
 
         public override void Dispose()
         {
             _canInteract = false;
+
+            LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
             _view.RetryRequested -= OnRetryRequested;
+
             _purchaseSubscription?.Dispose();
             _balanceSubscription?.Dispose();
 
@@ -96,7 +103,7 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
 
         private void Refresh()
         {
-            _view.ShowDiamonds(string.Format(BalanceFormat, _diamonds.Value));
+            _view.ShowDiamonds(LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.DiamondBalance, new object[] { _diamonds.Value }));
             _view.ShowPurchaseStatus(GetStatus());
             bool canRetry = _purchaseCoordinator.HasPendingSave && _purchaseCoordinator.IsBusy == false;
             _view.SetRetryVisible(canRetry);
@@ -107,6 +114,7 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
                 DiamondOfferConfig offer = _shop.Offers[i];
                 DiamondOfferView card = _view.Offers[i];
                 bool pending = _purchaseCoordinator.State == PurchaseStates.AwaitingResult && _shop.PendingOfferId == offer.Id;
+                card.SetTitle(OfferTitle(offer));
                 card.SetPrice(pending ? PendingPrice : FormatPrice(offer.PriceRubles));
                 card.SetBuyEnabled(_canInteract && _shop.CanPurchase(offer.Id));
             }
@@ -125,7 +133,7 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
 
             return _shop.LastOutcome switch
             {
-                DiamondPurchaseOutcomes.Applied => string.Format(AppliedMessage, _shop.LastAppliedDiamonds),
+                DiamondPurchaseOutcomes.Applied => LocalizationSettings.StringDatabase.GetLocalizedString(LocalizationKeys.Table, LocalizationKeys.PurchaseSuccessfulDiamondsReceived, new object[] { _shop.LastAppliedDiamonds }),
                 DiamondPurchaseOutcomes.Declined => DeclinedMessage,
                 DiamondPurchaseOutcomes.BalanceLimit => BalanceLimitMessage,
                 DiamondPurchaseOutcomes.Duplicate => DuplicateMessage,
@@ -134,15 +142,7 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
             };
         }
 
-        private string OfferTitle(DiamondOfferConfig offer)
-        {
-            if (_localization.IsEnglish == false) return offer.Title;
-            return offer.Id switch
-            {
-                "diamonds_10" => "Mini", "diamonds_25" => "Starter", "diamonds_60" => "Basic", "diamonds_150" => "Large",
-                "diamonds_350" => "Premium", "diamonds_800" => "Maximum", _ => offer.Diamonds.ToString()
-            };
-        }
+        private string OfferTitle(DiamondOfferConfig offer) => offer.Title.GetLocalizedString();
 
         private string FormatPrice(int rubles) => string.Format(PriceFormat, rubles);
 
@@ -157,5 +157,7 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
             if (_canInteract)
                 _purchaseCoordinator.TryRetrySave();
         }
+
+        private void OnSelectedLocaleChanged(Locale _) => Refresh();
     }
 }

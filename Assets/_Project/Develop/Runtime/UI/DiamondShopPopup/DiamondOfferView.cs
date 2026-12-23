@@ -31,7 +31,10 @@ namespace Assets._Project.Develop.Runtime.UI.DiamondShopPopup
             _price.text = price;
         }
 
+        public void SetTitle(string title) => _title.text = title;
+
         public void SetPrice(string price) => _price.text = price;
+
         public void SetBuyEnabled(bool enabled) => _buy.interactable = enabled;
 
         private void OnEnable()

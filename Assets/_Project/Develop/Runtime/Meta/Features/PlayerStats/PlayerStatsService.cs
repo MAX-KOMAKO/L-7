@@ -24,6 +24,12 @@ namespace Assets._Project.Develop.Runtime.Meta.Features.PlayerStats
 
         public void AddDefeat() => _defeatsCount.SetValueSafely(checked(_defeatsCount.Value + 1), Debug.LogException);
 
+        internal void RestoreRunStats(PlayerData snapshot)
+        {
+            _winsCount.SetValueSafely(snapshot.WinsCount, Debug.LogException);
+            _defeatsCount.SetValueSafely(snapshot.DefeatsCount, Debug.LogException);
+        }
+
         public void ReadFrom(PlayerData data)
         {
             if (data == null)
